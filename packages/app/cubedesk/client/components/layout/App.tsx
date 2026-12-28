@@ -1,0 +1,140 @@
+import {setGeneral} from '@/actions/general';
+import Banned from '@/components/layout/Banned';
+import Header from '@/components/layout/Header';
+import {initAnonymousAppData, initAppData, setBrowserSessionId} from '@/components/layout/init';
+import LoadingCover from '@/components/layout/LoadingCover';
+import {updateThemeColors} from '@/components/layout/themes';
+import TopNav from '@/components/layout/TopNav';
+import Wrapper from '@/components/layout/wrapper/Wrapper';
+import {DemoImportProvider} from '@/components/login/DemoImport';
+import {UserAccount} from '@/types/user';
+import {loadTimerFont} from '@/util/fonts/timer_font';
+import {useGeneral} from '@/util/hooks/useGeneral';
+import {useMe} from '@/util/hooks/useMe';
+import {useSettings} from '@/util/hooks/useSettings';
+import {initPageTitleBlink} from '@/util/page_title_blink';
+import {initSocketIO} from '@/util/socket/socketio';
+import {whenIdle} from '@/util/when_idle';
+import React, {ReactNode, useCallback, useEffect, useLayoutEffect} from 'react';
+import {useDispatch} from 'react-redux';
+import {Dispatch} from 'redux';
+
+interface Props {
+	path?: string;
+	noPadding?: boolean;
+	standalone?: boolean;
+	children?: ReactNode;
+	hideTopNav?: boolean;
+	restricted?: boolean;
+	renderBeforeAppLoad?: boolean;
+}
+
+let appDataStarted = false;
+
+function startAppData(me: UserAccount, dispatch: Dispatch<any>, callback: () => void) {
+	if (appDataStarted) {
+		return;
+	}
+	appDataStarted = true;
+
+	initSocketIO();
+	initAppData(me, dispatch, callback);
+}
+
+export default function App(props: Props = {}) {
+	const me = useMe();
+	if (me?.banned_forever || me?.banned_until) {
+		return <Banned />;
+	}
+
+	return (
+		<DemoImportProvider>
+			<AppContent {...props} />
+		</DemoImportProvider>
+	);
+}
+
+function AppContent(props: Props) {
+	const {path, standalone, children, hideTopNav, restricted, renderBeforeAppLoad} = props;
+
+	const dispatch = useDispatch();
+	const appLoaded = useGeneral('app_loaded');
+	const me = useMe();
+	const timerFontFamily = useSettings('timer_font_family');
+
+	useEffect(() => {
+		if (appLoaded) {
+			loadTimerFont(timerFontFamily);
+		}
+	}, [appLoaded, timerFontFamily]);
+
+	const appInitiated = useCallback(() => {
+		setBrowserSessionId(dispatch);
+		initPageTitleBlink();
+		updateThemeColors();
+		dispatch(setGeneral('app_loaded', true));
+	}, [dispatch]);
+
+	useLayoutEffect(() => {
+		// Demo data is local and synchronous, so initialize it before the first paint.
+		if (!me && !appLoaded) {
+			initAnonymousAppData(appInitiated);
+		}
+	}, [appInitiated, appLoaded, me]);
+
+	useEffect(() => {
+		if (!me || appLoaded) {
+			return;
+		}
+
+		// The page is already showing and doesn't need the local data, so load it once the page is interactive
+		if (renderBeforeAppLoad) {
+			whenIdle(() => startAppData(me, dispatch, appInitiated));
+		} else {
+			startAppData(me, dispatch, appInitiated);
+		}
+	}, [appInitiated, appLoaded, dispatch, me, renderBeforeAppLoad]);
+
+	if (typeof window !== 'undefined') {
+		if (!me && restricted) {
+			window.location.href =
+				'/login?redirect=' + encodeURIComponent(window.location.pathname);
+			return;
+		}
+	}
+
+	if (!me && restricted && !standalone) {
+		return null;
+	}
+
+	if (standalone) {
+		return (
+			<div className="bg-background min-h-screen">
+				{hideTopNav ? null : <TopNav />}
+				{children}
+			</div>
+		);
+	}
+
+	const wrapperProps = {
+		...props,
+		children: null,
+	};
+
+	return (
+		<>
+			<Header
+				path={path ?? ''}
+				title={
+					path === '/' && !me
+						? "CubeDesk - Rubik's Cube Timer | 1v1 | Trainer"
+						: undefined
+				}
+			/>
+			{me && !renderBeforeAppLoad ? <LoadingCover fadeOut={appLoaded} /> : null}
+			{appLoaded || renderBeforeAppLoad || (!me && path === '/') ? (
+				<Wrapper {...wrapperProps}>{children}</Wrapper>
+			) : null}
+		</>
+	);
+}

@@ -17,7 +17,11 @@ try {
   assert(address && typeof address !== 'string', 'Vite did not bind a local TCP port');
   const base = `http://127.0.0.1:${address.port}`;
 
-  const page = await fetch(base);
+  const website = await fetch(base);
+  assert.equal(website.status, 200, 'CubeDesk document failed');
+  assert.match(await website.text(), /src="\/cubedesk-entry\.ts"/);
+
+  const page = await fetch(`${base}/cptimer.html`);
   assert.equal(page.status, 200, 'app document failed');
   const html = await page.text();
   assert.match(html, /<title>cpTimer<\/title>/);

@@ -53,18 +53,26 @@ export function resolve(pathname: string, hash: string, root = base()): { view: 
   return { view, replace: null };
 }
 
+export function viewHref(view: View): string {
+  const entry = base() + 'cptimer.html';
+  return view === 'timer' ? entry : `${entry}?view=${VIEW_PATHS[view]}`;
+}
+
+function readView(): View {
+  const route = new URLSearchParams(location.search).get('view') ?? '';
+  const view = location.hash === '#themes' ? 'store' : (viewFromPath(base() + route) ?? 'timer');
+  const hash = location.hash === '#themes' ? '' : location.hash;
+  const href = viewHref(view) + hash;
+  if (location.pathname + location.search + location.hash !== href) {
+    history.replaceState(history.state, '', href);
+  }
+  return view;
+}
+
 export function useViewRoute(): [View, (v: View) => void] {
-  const [view, setState] = useState<View>(() => {
-    const r = resolve(location.pathname, location.hash);
-    if (r.replace) history.replaceState(history.state, '', r.replace);
-    return r.view;
-  });
+  const [view, setState] = useState(readView);
   useEffect(() => {
-    const sync = () => {
-      const r = resolve(location.pathname, location.hash);
-      if (r.replace) history.replaceState(history.state, '', r.replace);
-      setState(r.view);
-    };
+    const sync = () => setState(readView());
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, []);
@@ -73,9 +81,8 @@ export function useViewRoute(): [View, (v: View) => void] {
   }, [view]);
   const setView = useCallback((next: View) => {
     setState(next);
-    const path = pathFor(next);
-    // A new history entry per page, like following a link; an open solve's fragment does not carry over.
-    if (location.pathname !== path || location.hash) history.pushState(null, '', path);
+    const href = viewHref(next);
+    if (location.pathname + location.search !== href || location.hash) history.pushState(null, '', href);
   }, []);
   return [view, setView];
 }

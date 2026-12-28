@@ -46,9 +46,9 @@ const server=hosted ? null : spawn('python3',['-m','http.server',port,'--bind','
  p.on('console',m=>{if(['error','warning'].includes(m.type()) || m.text().includes('Browser reconstruction:')) console.log(m.text().slice(0,700));});
  const pageErrors=[];
  p.on('pageerror',err=>{pageErrors.push(String(err));console.log('pageerror',String(err));});
- await p.goto(base);await p.locator('header.topbar .topbar-controls').waitFor({state:'visible'});
+ await p.goto(base+'/cptimer.html');await p.locator('header.topbar .topbar-controls').waitFor({state:'visible'});
  if(hosted){
-   const localJs=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/src="(\/assets\/index-[^"]+\.js)"/)?.[1];
+   const localJs=fs.readFileSync(path.join(root,'cptimer.html'),'utf8').match(/src="(\/assets\/main-[^"]+\.js)"/)?.[1];
    if(!localJs||!(await p.locator('script[src="'+localJs+'"]').count()))throw Error('Staging did not serve the tested build.');
  }
  const adapter=await p.evaluate(async()=>{const a=await navigator.gpu?.requestAdapter();return a && !a.info.isFallbackAdapter && a.info.vendor});

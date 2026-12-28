@@ -1,0 +1,45 @@
+import StreamOverlay from '@/components/timer/StreamOverlay';
+import Timer from '@/components/timer/Timer';
+import {setEventType, setSetting} from '@/db/settings/update';
+import {useMe} from '@/util/hooks/useMe';
+import {useSettings} from '@/util/hooks/useSettings';
+import React, {useEffect, useMemo} from 'react';
+
+const eventType = '333';
+const headerOptions = {eventTypes: [eventType]};
+
+export default function DefaultTimer() {
+	const me = useMe();
+	const savedEventType = useSettings('event_type');
+	const sessionId = useSettings('session_id');
+
+	useEffect(() => {
+		if (savedEventType !== eventType) {
+			setSetting('locked_scramble', null);
+			setEventType(eventType);
+		}
+	}, [savedEventType]);
+
+	const loggedIn = !!me;
+	const timerSolveData = useMemo(
+		() => ({
+			session_id: loggedIn ? sessionId : 'demo',
+			from_timer: true,
+			event_type: eventType,
+		}),
+		[loggedIn, sessionId],
+	);
+
+	return (
+		<>
+			{loggedIn && <StreamOverlay />}
+			<Timer
+				demoMode={!loggedIn}
+				discordPrompt={loggedIn}
+				eventType={eventType}
+				headerOptions={headerOptions}
+				solvesFilter={timerSolveData}
+			/>
+		</>
+	);
+}

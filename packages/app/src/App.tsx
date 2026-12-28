@@ -55,7 +55,7 @@ import { useScrambleQueue } from './hooks/useScrambleQueue.js';
 import { useTimer } from './hooks/useTimer.js';
 import { useWakeLock } from './hooks/useWakeLock.js';
 import { TopBar, type ScrambleTypePicker, type View } from './components/TopBar.js';
-import { pathFor, useViewRoute } from './hooks/useViewRoute.js';
+import { useViewRoute, viewHref } from './hooks/useViewRoute.js';
 import { ClockPanel } from './components/ClockPanel.js';
 import { TrainerView } from './trainer/TrainerView.js';
 import { InsightsView } from './insights/InsightsView.js';
@@ -974,7 +974,7 @@ function Workspace({ settings, update, sessions, session }: WorkspaceProps) {
         onDownloads={() => setDownloadsOpen(true)}
         onSettings={() => setSettingsTab('timer')}
         onAppearance={() => setSettingsTab('appearance')}
-        homeHref={pathFor('timer')}
+        homeHref={viewHref('timer')}
         layoutEditing={view === 'timer' && !stacked ? layoutEditing : undefined}
         onEditLayout={() => setEditingLayout(!layoutEditing)}
       />
