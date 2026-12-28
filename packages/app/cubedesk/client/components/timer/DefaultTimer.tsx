@@ -1,3 +1,4 @@
+import {SolveAnalysisTabContext} from '@/components/solve-info/SolveAnalysisTabContext';
 import {useCpTimerTools} from '@/components/timer/CpTimerTools';
 import StreamOverlay from '@/components/timer/StreamOverlay';
 import Timer from '@/components/timer/Timer';
@@ -31,10 +32,10 @@ export default function DefaultTimer() {
 		[loggedIn, sessionId],
 	);
 
-	const tools = useCpTimerTools(timerSolveData);
+	const tools = useCpTimerTools();
 
 	return (
-		<>
+		<SolveAnalysisTabContext.Provider value={tools.renderAnalysis}>
 			{loggedIn && <StreamOverlay />}
 			<Timer
 				demoMode={!loggedIn}
@@ -43,10 +44,9 @@ export default function DefaultTimer() {
 				headerOptions={headerOptions}
 				solvesFilter={timerSolveData}
 				cameraWindow={tools.cameraWindow}
-				onOpenSolve={tools.onOpenSolve}
 				onSolve={tools.onSolve}
 			/>
-			{tools.viewer}
-		</>
+			{tools.calibrationDialog}
+		</SolveAnalysisTabContext.Provider>
 	);
 }

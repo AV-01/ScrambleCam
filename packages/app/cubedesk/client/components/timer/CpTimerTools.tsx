@@ -4,21 +4,19 @@ import {cameraCalibrationFor, effectiveCameraId, withCameraCalibration} from '@c
 import {CameraPanel} from '@cptimer/camera/CameraPanel';
 import {activeCloudConfig} from '@cptimer/camera/cloud-client';
 import {useCamera, useSolveRecorder} from '@cptimer/camera/useCamera';
-import {reconstructNote, reconstructProgress, useVideoReconstruct} from '@cptimer/camera/useVideoReconstruct';
+import {useVideoReconstruct} from '@cptimer/camera/useVideoReconstruct';
 import {Modal} from '@cptimer/components/Modal';
 import {PovCalibration} from '@cptimer/components/PovCalibration';
-import {SolveDialog} from '@cptimer/components/SolveDialog';
+import {RecordedSolveAnalysis} from '@/components/solve-info/RecordedSolveAnalysis';
 import {db, loadSettings, saveSettings, type SolveRow} from '@cptimer/data/db';
 import {DEFAULT_SETTINGS} from '@cptimer/data/settings';
-import type {Penalty} from '@cube/timer';
 import {toastError} from '@/util/toast';
 import {useSelector} from 'react-redux';
-import {fetchSolve, fetchSolves} from '@/db/solves/query';
-import {createSolveDb, deleteSolveDb, updateSolveDb} from '@/db/solves/update';
+import {fetchSolve} from '@/db/solves/query';
+import {createSolveDb} from '@/db/solves/update';
 import type {RootState} from '@/reducers/reducers';
 import type {Solve} from '@/types/solve';
 import {useSettings} from '@/util/hooks/useSettings';
-import {useSolveDb} from '@/util/hooks/useSolveDb';
 import legacyStyles from '@cptimer/styles.css?inline';
 import './cptimer-tools.css';
 
@@ -39,9 +37,9 @@ function reviewRow(solve: Solve, saved?: SolveRow): SolveRow {
 	};
 }
 
-export function useCpTimerTools(filter: Partial<Solve>) {
-	const [selectedId, setSelectedId] = useState<string | null>(null);
+export function useCpTimerTools() {
 	const [cameraOn, setCameraOn] = useState(false);
+	const [savingClips, setSavingClips] = useState<string[]>([]);
 	const [povScramble, setPovScramble] = useState<string | null>(null);
 	const settings = useLiveQuery(loadSettings, [], DEFAULT_SETTINGS);
 	const timerType = useSettings('timer_type');
@@ -53,6 +51,7 @@ export function useCpTimerTools(filter: Partial<Solve>) {
 	const preview = useRef<HTMLVideoElement | null>(null);
 	const recorder = useSolveRecorder(camera.stream, preview);
 	const reconstruction = useVideoReconstruct();
+	const {enqueue} = reconstruction;
 	const timer = useSelector((state: RootState) => state.timer);
 	const attempt = timer.inInspection || !!timer.spaceTimerStarted || !!timer.timeStartedAt;
 	const inspectionStart = useRef<number | null>(null);
@@ -74,14 +73,21 @@ export function useCpTimerTools(filter: Partial<Solve>) {
 		return () => window.clearTimeout(discard);
 	}, [attempt, recorder.start, recorder.discard, recorder.isRecording, timerDisabled]);
 
-	useSolveDb();
-	const selected = selectedId ? fetchSolve(selectedId) : null;
-	const saved = useLiveQuery(() => selectedId ? db.solves.get(selectedId) : undefined, [selectedId]);
-	const row = selected ? reviewRow(selected, saved?.id === selected.id ? saved : undefined) : null;
-	const solves = selected ? fetchSolves(filter) : [];
-	const index = selected ? solves.findIndex(({id}) => id === selected.id) : -1;
-	const status = row && reconstruction.status.stage !== 'idle' && reconstruction.status.solveId === row.id
-		? reconstruction.status : null;
+	useEffect(() => {
+		let active = true;
+		void db.solves.where('sessionId').equals(reviewSession)
+			.filter((row) => !!row.scramble && row.penalty !== 'DNF' && !row.reconstruction && !row.videoReconstructionError)
+			.toArray()
+			.then(async (rows) => {
+				const ids = await db.videos.bulkGet(rows.map(({id}) => id));
+				if (!active) return;
+				rows.forEach((row, index) => {
+					if (ids[index]) enqueue(row.id, row.scramble);
+				});
+			})
+			.catch(() => toastError('Could not resume analysis of recorded solves.'));
+		return () => { active = false; };
+	}, [enqueue]);
 
 	async function onSolve(solve: Solve) {
 		const startMs = solve.started_at === null ? null : solve.started_at - performance.timeOrigin;
@@ -97,38 +103,48 @@ export function useCpTimerTools(filter: Partial<Solve>) {
 			})
 			: null;
 		inspectionStart.current = null;
-		await createSolveDb(solve);
-		if (!record) return;
-		if (!await record) {
-			reconstruction.report(solve.id, 'the camera did not save a clip');
-			return;
-		}
-		await db.transaction('rw', db.solves, db.videos, async () => {
-			const current = fetchSolve(solve.id);
-			if (!current) {
-				await db.videos.delete(solve.id);
+		if (record) setSavingClips((ids) => [...ids, solve.id]);
+		try {
+			await createSolveDb(solve);
+			if (!record) return;
+			if (!await record) {
+				reconstruction.report(solve.id, 'the camera did not save a clip');
 				return;
 			}
-			const previous = await db.solves.get(solve.id);
-			await db.solves.put({
-				...reviewRow(current, previous),
-				...(inspectionMs !== null && {inspectionMs}),
-				povTransform: previous?.povTransform ?? calibration?.transform ?? null,
+			const recorded = await db.transaction('rw', db.solves, db.videos, async () => {
+				const current = fetchSolve(solve.id);
+				if (!current) {
+					await db.videos.delete(solve.id);
+					return null;
+				}
+				const previous = await db.solves.get(solve.id);
+				const row = {
+					...reviewRow(current, previous),
+					...(inspectionMs !== null && {inspectionMs}),
+					povTransform: previous?.povTransform ?? calibration?.transform ?? null,
+				};
+				await db.solves.put(row);
+				return row;
 			});
-		});
-	}
-
-	function onOpenSolve(solve: Solve) {
-		setSelectedId(solve.id);
-		void db.transaction('rw', db.solves, async () => {
-			const previous = await db.solves.get(solve.id);
-			if (!previous) await db.solves.add(reviewRow(solve));
-		}).catch(() => toastError('Could not save the solve for reconstruction.'));
+			if (recorded?.scramble && recorded.penalty !== 'DNF') enqueue(recorded.id, recorded.scramble);
+		} finally {
+			if (record) setSavingClips((ids) => ids.filter((id) => id !== solve.id));
+		}
 	}
 
 	return {
 		onSolve,
-		onOpenSolve,
+		renderAnalysis: (solve: Solve) => (
+			<RecordedSolveAnalysis
+				key={solve.id}
+				solve={solve}
+				savingClip={savingClips.includes(solve.id)}
+				reconstruction={reconstruction}
+				appearance={settings.cube}
+				wideMoves={settings.wideMoves}
+				cloudVision={activeCloudConfig(settings.cloudVision)}
+			/>
+		),
 		cameraWindow: (
 			<section className="cptimer-tools cptimer-camera-window" aria-label="Camera">
 				<h2>Camera</h2>
@@ -152,7 +168,7 @@ export function useCpTimerTools(filter: Partial<Solve>) {
 				/>
 			</section>
 		),
-		viewer: (
+		calibrationDialog: (
 			<div className="cptimer-tools">
 				<style>{scopedStyles}</style>
 				<Modal
@@ -176,35 +192,6 @@ export function useCpTimerTools(filter: Partial<Solve>) {
 						}}
 					/>}
 				</Modal>
-				<SolveDialog
-					solve={row}
-					number={index < 0 ? 1 : solves.length - index}
-					event="333"
-					previewMode={settings.preview}
-					cube={settings.cube}
-					wideMoves={settings.wideMoves}
-					decimals={2}
-					onClose={() => setSelectedId(null)}
-					onPenalty={(penalty: Penalty) => selected && void updateSolveDb(
-						{...selected, dnf: penalty === 'DNF', plus_two: penalty === '+2'},
-						{dnf: penalty === 'DNF', plus_two: penalty === '+2'},
-					)}
-					onComment={(notes) => selected && void updateSolveDb(selected, {notes: notes || null})}
-					cubes={[]}
-					onCube={() => {}}
-					onDelete={() => {
-						if (selected) deleteSolveDb(selected);
-						setSelectedId(null);
-					}}
-					onPrevious={index >= 0 && index + 1 < solves.length ? () => onOpenSolve(solves[index + 1]!) : null}
-					onNext={index > 0 ? () => onOpenSolve(solves[index - 1]!) : null}
-					stepAverages={[]}
-					onReconstruct={row?.scramble ? () => reconstruction.enqueue(row.id, row.scramble) : null}
-					reconstructNote={status ? reconstructNote(status) : null}
-					reconstructBusy={!!status && status.stage !== 'done' && status.stage !== 'failed'}
-					reconstructProgress={row ? reconstructProgress(reconstruction, row.id) : null}
-					cloudVision={activeCloudConfig(settings.cloudVision)}
-				/>
 			</div>
 		),
 	};

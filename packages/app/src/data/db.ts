@@ -24,6 +24,7 @@ export type SolveRow = Solve & FinishPenaltyFields & {
   povTransform?: Orientation | null;
   /** Sparse normalised cube boxes from the camera fitter, for optional export reframing. */
   cameraTrack?: CameraBoxSample[];
+  videoReconstructionError?: string;
 };
 export interface CameraBoxSample { tMs: number; box: { x:number; y:number; w:number; h:number } }
 /** One drilled case. */

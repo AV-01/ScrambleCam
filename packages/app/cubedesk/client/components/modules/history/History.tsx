@@ -28,7 +28,6 @@ interface Props {
 	reverseOrder?: boolean;
 	hotKeysEnabled?: boolean;
 	listClassName?: string;
-	onOpenLocalSolve?: (solve: Solve) => void;
 }
 
 // TODO NOW hotkeys for History
@@ -72,13 +71,7 @@ export default function History(props: Props) {
 		const solve = solves[solveIndex];
 		return (
 			<HistorySolveRow
-				onOpenSolve={(row) => {
-					if (props.onOpenLocalSolve && 'session_id' in row) {
-						props.onOpenLocalSolve(row);
-					} else {
-						setSelectedSolve(row);
-					}
-				}}
+				onOpenSolve={setSelectedSolve}
 				onDeleteSolve={deletion.requestDelete}
 				disabled={disabled || !!props.publicUser}
 				key={'id' in solve ? solve.id : solveIndex}

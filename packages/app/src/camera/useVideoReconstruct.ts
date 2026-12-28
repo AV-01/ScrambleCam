@@ -242,7 +242,7 @@ export function useVideoReconstruct(): VideoReconstruct {
             const row = await db.solves.get(job.solveId);
             if (!row) return null;
             const patch = finishPenaltyPatch(row, rawPenalty);
-            await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, ...patch });
+            await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, videoReconstructionError: undefined, ...patch });
             return patch.videoPenalty?.applied ?? null;
           });
           const durationMs = Math.round(performance.now() - startedAt);
@@ -346,7 +346,7 @@ export function useVideoReconstruct(): VideoReconstruct {
           const row = await db.solves.get(job.solveId);
           if (!row) return null;
           const patch = finishPenaltyPatch(row, reply.finish);
-          await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, cameraPoses: reply.cameraPoses, cameraTrack: cameraBoxTrack(observations), ...patch });
+          await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, videoReconstructionError: undefined, cameraPoses: reply.cameraPoses, cameraTrack: cameraBoxTrack(observations), ...patch });
           return patch.videoPenalty?.applied ?? null;
         });
         const durationMs = Math.round(performance.now() - startedAt);
@@ -355,6 +355,7 @@ export function useVideoReconstruct(): VideoReconstruct {
       } catch (err) {
         console.error('reconstruct', job.solveId, err);
         const reason = err instanceof Error ? err.message : String(err);
+        await db.solves.update(job.solveId, { videoReconstructionError: reason }).catch(() => {});
         const durationMs = Math.round(performance.now() - startedAt);
         writeVisionJournal({ stage: 'failed', solveId: job.solveId, reason, durationMs, ...(readMs !== undefined ? { readMs } : {}), ...(decodeMs !== undefined ? { decodeMs } : {}), ...(backend ? { backend } : {}), ...(backendError ? { webgpuError: backendError } : {}), ...(diagnostics ? { diagnostics } : {}) });
         setStatus({

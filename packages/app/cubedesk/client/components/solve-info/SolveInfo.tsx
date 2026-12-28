@@ -4,6 +4,7 @@ import HorizontalNav from '@/components/common/HorizontalNav';
 import Loading from '@/components/common/Loading';
 import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
 import NotesInfo from '@/components/solve-info/NotesInfo';
+import {SolveAnalysisTabContext} from '@/components/solve-info/SolveAnalysisTabContext';
 import ScrambleInfo from '@/components/solve-info/ScrambleInfo';
 import SolutionInfo from '@/components/solve-info/SolutionInfo';
 import StatsInfo from '@/components/solve-info/stats-info/StatsInfo';
@@ -22,7 +23,7 @@ import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
 import {toastError, toastSuccess} from '@/util/toast';
 import {Bluetooth, Copy, Cube} from 'phosphor-react';
-import React, {ReactNode, useState} from 'react';
+import React, {ReactNode, useContext, useState} from 'react';
 
 interface Props {
 	onComplete?: () => void;
@@ -33,6 +34,7 @@ interface Props {
 
 export default function SolveInfo(props: Props) {
 	const {solveId, disabled, onComplete} = props;
+	const renderAnalysis = useContext(SolveAnalysisTabContext);
 	const deletion = useSolveDeletion(onComplete);
 	const timerFontFamily = useSettings('timer_font_family');
 
@@ -149,7 +151,8 @@ export default function SolveInfo(props: Props) {
 		notes: <NotesInfo {...childBody} />,
 	};
 
-	const infoBody = pageMap[page];
+	const showAnalysis = renderAnalysis !== null && eventType === '333';
+	const infoBody = showAnalysis && page === 'analysis' ? renderAnalysis(effSolve) : pageMap[page];
 
 	let editButton: ReactNode = (
 		<Button variant={editMode ? 'default' : 'secondary'} onClick={toggleEditMode}>
@@ -232,6 +235,7 @@ export default function SolveInfo(props: Props) {
 			id: 'notes',
 			value: 'Notes',
 		},
+		{id: 'analysis', value: 'Analysis', skip: !showAnalysis},
 	];
 
 	const shareLink = !demoSolve && (

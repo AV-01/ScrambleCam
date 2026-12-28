@@ -52,7 +52,6 @@ export interface TimerProps {
 	headerOptions?: TimerHeaderOptions;
 	timerCustomFooterModules?: TimerCustomModuleOptions[];
 	cameraWindow?: ReactNode;
-	onOpenSolve?: (solve: Solve) => void;
 
 	scramble?: string;
 	scrambleLocked?: boolean;

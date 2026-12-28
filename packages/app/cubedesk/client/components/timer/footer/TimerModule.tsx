@@ -50,7 +50,7 @@ function TimerModule(props: Props) {
 	const {index, moduleType, customOptions} = props;
 
 	const context = useTimerFooterContext();
-	const {scramble, eventType, solvesFilter, onOpenSolve} = context;
+	const {scramble, eventType, solvesFilter} = context;
 	const mobileMode = useGeneral('mobile_mode');
 
 	const timerModules = useSettings('timer_modules');
@@ -72,7 +72,7 @@ function TimerModule(props: Props) {
 
 	const moduleMap: Partial<Record<TimerModuleType, FooterModuleData>> = {
 		[TimerModuleType.HISTORY]: {
-			module: <History filterOptions={solvesFilter} onOpenLocalSolve={onOpenSolve} hotKeysEnabled />,
+			module: <History filterOptions={solvesFilter} hotKeysEnabled />,
 		},
 		[TimerModuleType.LAST_SOLVE]: {
 			module: <LastSolve filterOptions={solvesFilter} />,
