@@ -51,6 +51,8 @@ export interface TimerProps {
 	customScrambleFunc?: (context: ITimerContext) => string;
 	headerOptions?: TimerHeaderOptions;
 	timerCustomFooterModules?: TimerCustomModuleOptions[];
+	cameraWindow?: ReactNode;
+	onOpenSolve?: (solve: Solve) => void;
 
 	scramble?: string;
 	scrambleLocked?: boolean;

@@ -1,3 +1,4 @@
+import {useCpTimerTools} from '@/components/timer/CpTimerTools';
 import StreamOverlay from '@/components/timer/StreamOverlay';
 import Timer from '@/components/timer/Timer';
 import {setEventType, setSetting} from '@/db/settings/update';
@@ -30,6 +31,8 @@ export default function DefaultTimer() {
 		[loggedIn, sessionId],
 	);
 
+	const tools = useCpTimerTools(timerSolveData);
+
 	return (
 		<>
 			{loggedIn && <StreamOverlay />}
@@ -39,7 +42,11 @@ export default function DefaultTimer() {
 				eventType={eventType}
 				headerOptions={headerOptions}
 				solvesFilter={timerSolveData}
+				cameraWindow={tools.cameraWindow}
+				onOpenSolve={tools.onOpenSolve}
+				onSolve={tools.onSolve}
 			/>
+			{tools.viewer}
 		</>
 	);
 }

@@ -19,7 +19,7 @@ interface Props {
 
 function TimerFooter({timerStarted}: Props) {
 	const context = useTimerFooterContext();
-	const {timerLayout} = context;
+	const {timerLayout, cameraWindow} = context;
 
 	// Fetch modules from settings or set defaults (if not set)
 	const mobileMode = useGeneral('mobile_mode');
@@ -107,12 +107,15 @@ function TimerFooter({timerStarted}: Props) {
 					// Implicit rows so the column splits evenly between the modules actually shown
 					// (TimerModule hides the 2nd/3rd on short screens)
 					'grid auto-rows-[minmax(0,1fr)] grid-cols-[1fr] divide-y': sideLayout,
+					'!grid-cols-[repeat(auto-fit,minmax(0,1fr))]': cameraWindow && timerLayout === 'bottom',
+					'!grid-cols-2': cameraWindow && mobileMode,
 					'max-h-[256px] min-h-0 flex-1 grid-rows-[minmax(0,1fr)] divide-x-0 divide-y-0 overflow-visible rounded [view-transition-name:timer-footer]':
 						mobileMode,
 				},
 			)}
 		>
 			{modules}
+			{cameraWindow}
 		</div>
 	);
 	if (mobileMode && hideMobileTimerFooter) {

@@ -1,0 +1,42 @@
+.cptimer-tools {
+  --bg: rgb(var(--background-color)) !important;
+  --panel-strong: rgb(var(--button-color)) !important;
+  --panel: rgb(var(--module-color)) !important;
+  --text: rgb(var(--text-color)) !important;
+  --muted: rgb(var(--secondary-color)) !important;
+  --accent: rgb(var(--primary-color)) !important;
+  --border: rgb(var(--text-color) / 0.12) !important;
+  color: var(--text);
+}
+
+.cptimer-camera-window {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  overflow: auto;
+}
+
+.cptimer-camera-window > h2 {
+  margin: 0 0 5px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.cptimer-tools.cptimer-camera-window .camera-panel {
+  flex: 1;
+  min-height: 0;
+}
+
+.cptimer-tools.cptimer-camera-window .camera-off {
+  padding: 8px;
+}
+
+.cptimer-tools.cptimer-camera-window .camera-off h2 {
+  display: none;
+}
+
+.cptimer-tools.cptimer-camera-window .camera-bar {
+  flex-wrap: wrap;
+}

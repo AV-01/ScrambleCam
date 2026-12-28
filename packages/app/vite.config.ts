@@ -23,6 +23,7 @@ export default defineConfig(({ command, mode }) => {
     },
     resolve: {
       alias: [
+        { find: '@cptimer', replacement: appPath('./src') },
         { find: 'cubejs', replacement: appPath('./cubedesk/vendor/cubejs/cube.js') },
         { find: '@/client/shared', replacement: appPath('./cubedesk/client/shared') },
         { find: '@/shared', replacement: appPath('./cubedesk/shared') },

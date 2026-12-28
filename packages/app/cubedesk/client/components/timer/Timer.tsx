@@ -62,6 +62,8 @@ export interface ITimerFooterContext {
 	discordPrompt?: boolean;
 	timerLayout?: TimerLayoutPosition;
 	timerCustomFooterModules?: TimerCustomModuleOptions[];
+	cameraWindow?: ReactNode;
+	onOpenSolve?: TimerProps['onOpenSolve'];
 	scramble?: string;
 	eventType?: string;
 	solvesFilter: Partial<Solve>;
@@ -131,6 +133,8 @@ export default function Timer(props: TimerProps) {
 			discordPrompt: context.discordPrompt,
 			timerLayout: context.timerLayout,
 			timerCustomFooterModules: context.timerCustomFooterModules,
+			cameraWindow: context.cameraWindow,
+			onOpenSolve: context.onOpenSolve,
 			scramble: context.scramble,
 			eventType: context.eventType,
 			solvesFilter: context.solvesFilter,
@@ -139,6 +143,8 @@ export default function Timer(props: TimerProps) {
 			context.discordPrompt,
 			context.timerLayout,
 			context.timerCustomFooterModules,
+			context.cameraWindow,
+			context.onOpenSolve,
 			context.scramble,
 			context.eventType,
 			context.solvesFilter,

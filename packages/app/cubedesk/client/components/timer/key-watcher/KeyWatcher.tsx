@@ -116,7 +116,7 @@ export default function KeyWatcher(props: Props) {
 		)
 			return;
 
-		const solveOpen = dialogBlocked;
+		const solveOpen = dialogBlocked || document.querySelector('dialog[open]');
 
 		// Checking for various conditions where we don't want to start the timer
 		if (
@@ -195,6 +195,7 @@ export default function KeyWatcher(props: Props) {
 
 		if (
 			dialogBlocked ||
+			document.querySelector('dialog[open]') ||
 			isPopupOpen() ||
 			smartTimerOn ||
 			(e.keyCode !== 32 && !touch) ||
@@ -240,7 +241,7 @@ export default function KeyWatcher(props: Props) {
 	 * @param e
 	 */
 	function escapePressed(e) {
-		if (dialogBlocked || isPopupOpen() || smartTimerOn || e.code !== 'Escape') {
+		if (dialogBlocked || document.querySelector('dialog[open]') || isPopupOpen() || smartTimerOn || e.code !== 'Escape') {
 			return;
 		}
 

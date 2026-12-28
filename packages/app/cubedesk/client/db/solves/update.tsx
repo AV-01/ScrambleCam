@@ -1,4 +1,4 @@
-import {getStore} from '@/components/store';
+import {db as reviewDb} from '@cptimer/data/db';
 import {deleteDemoSolve, saveDemoSolve} from '@/db/persist/demo';
 import {beginOp, LocalOp} from '@/db/persist/writes';
 import {getSolveDb} from '@/db/solves/init';
@@ -26,7 +26,6 @@ export async function createSolveDb(solveInput: Solve) {
 
 	if (solve.demo_mode) {
 		saveDemoSolve(stored);
-		await createDemoSolve();
 		return;
 	}
 
@@ -42,16 +41,6 @@ export async function createSolveDb(solveInput: Solve) {
 	}
 }
 
-async function createDemoSolve() {
-	const browserSessionId = getStore().getState()?.general?.browser_session_id;
-
-	try {
-		await trpc.demoSolve.create.mutate({demo_session_id: browserSessionId});
-	} catch (e) {
-		toastError('Could not save solve. Please check your connection.');
-	}
-}
-
 /**
  * Removes the solve right away, then deletes it on the server in the background. Restores it if the server fails.
  */
@@ -61,6 +50,10 @@ export function deleteSolveDb(solve: Solve) {
 
 	if (solve.demo_mode) {
 		deleteDemoSolve(solve.id);
+		void reviewDb.transaction('rw', reviewDb.solves, reviewDb.videos, async () => {
+			await reviewDb.solves.delete(solve.id);
+			await reviewDb.videos.delete(solve.id);
+		}).catch(() => toastError('Could not delete the solve recording.'));
 	} else {
 		void deleteSolveOnServer(solve);
 	}
