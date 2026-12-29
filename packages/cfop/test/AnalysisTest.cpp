@@ -1,6 +1,6 @@
 #include "Analysis.hpp"
-#include "../../../native/ios/Core/CubeCoach.hpp"
-#include "../../../native/ios/Core/CubeCoreBridge.h"
+#include "../../cube-core/CubeCoach.hpp"
+#include "../../cube-core/CubeCoreBridge.h"
 
 #include <cstdlib>
 #include <iostream>

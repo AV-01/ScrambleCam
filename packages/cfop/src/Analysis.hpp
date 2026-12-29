@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../../native/ios/Core/CubeEngine.hpp"
+#include "../../cube-core/CubeEngine.hpp"
 
 #include <cstddef>
 #include <functional>

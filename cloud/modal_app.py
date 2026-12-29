@@ -585,7 +585,7 @@ if modal is not None:
         modal.Image.debian_slim(python_version="3.11")
         .apt_install("cmake", "g++", "build-essential", "libglib2.0-0", "libgl1")
         .pip_install("fastapi[standard]", "python-multipart", "opencv-python-headless", "numpy")
-        .add_local_dir(str(REPO_ROOT / "native" / "ios" / "Core"), remote_path="/src/native/ios/Core", copy=True)
+        .add_local_dir(str(REPO_ROOT / "packages" / "cube-core"), remote_path="/src/packages/cube-core", copy=True)
         .add_local_dir(str(REPO_ROOT / "packages" / "cfop"), remote_path="/src/packages/cfop", copy=True)
         .add_local_dir(str(REPO_ROOT / "cloud"), remote_path="/src/cloud", copy=True)
         .run_commands(

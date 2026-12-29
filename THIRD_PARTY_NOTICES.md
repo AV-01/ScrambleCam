@@ -8,5 +8,6 @@ The exact installed versions are recorded in [package-lock.json](package-lock.js
 - [Mediabunny v1.66.5](https://github.com/Vanilagy/mediabunny/tree/v1.66.5): MPL-2.0. Video export does not send footage to a server.
 - [Three.js](https://github.com/mrdoob/three.js), React, QRCode and Workbox are among the MIT dependencies. Dexie carries Apache-2.0 and its NOTICE. Packaged fonts retain their original OFL-1.1 terms.
 - cpTimer was inspired by [csTimer](https://github.com/cs0x7f/cstimer) and reads its backup format. The release does not include csTimer's copied palette presets or the csTimer-derived 4×4 combinatorics helper previously present in the installed cubing.js package.
+- The timer interface includes code from [CubeDesk](https://github.com/kash/cubedesk). Its original [license](packages/app/cubedesk/LICENSE.md) is included alongside the vendored source.
 
-The standalone reconstructor and independently obtained models have separate licenses. This source distribution includes no model weights, third-party solve footage, or benchmark corpus.
+The web and Modal server use FP16 model files derived from the pinned magic-stew checkpoints. See [the model catalog](packages/app/src/camera/model-download.ts) for the upstream checkpoint URLs, sizes, and hashes, and [the model directory](packages/app/public/models/) for the assets bundled with this checkout.

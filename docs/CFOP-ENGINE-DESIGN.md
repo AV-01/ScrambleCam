@@ -62,10 +62,10 @@ existing AGPL or third-party licensing obligations.
 
 ## 3. Existing code to reuse
 
-- [Native CubeEngine.hpp](../native/ios/Core/CubeEngine.hpp): 3×3 cubie/facelet
+- [Native CubeEngine.hpp](../packages/cube-core/CubeEngine.hpp): 3×3 cubie/facelet
   representations, move application, orientation transforms, parsing, OLL/PLL
   recognition and algorithm access, and CFOP segmentation interfaces.
-- [Native CubeCoach.hpp](../native/ios/Core/CubeCoach.hpp): existing report,
+- [Native CubeCoach.hpp](../packages/cube-core/CubeCoach.hpp): existing report,
   timed-move, phase and coaching boundaries.
 - [TypeScript segment.ts](../packages/engine/src/segment.ts): state-based phase
   predicates, orientation handling, F2L slots, skips, AUF and two-look stages.
@@ -261,7 +261,7 @@ The existing released app is **1.6.0 (9), TableHands**:
 Do not overwrite either versioned IPA. Documentation/design work does not require
 an app version bump or an iPhone rebuild.
 
-`handoff.md` describes an older 1.4 FlowWorker baseline, and `native/ios/README.md`
+The original cpTimer handoff describes an older 1.4 FlowWorker baseline, and the CubeVision iOS architecture guide
 describes 1.5.1. Their older runtime/performance descriptions must not override
 current source, the current README or the owner's satisfactory iOS-speed report.
 The native app now uses the C++ core directly rather than the old WebKit worker.

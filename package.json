@@ -25,8 +25,7 @@
     "prepare:4x4": "node scripts/replace-cubing-4x4-helper.mjs",
     "postinstall": "npm run prepare:4x4",
     "prepare:ort": "node scripts/prepare-browser-ort.mjs",
-    "test:reconstruction-release": "node scripts/check-browser-reconstruction.cjs",
-    "desktop": "node packages/desktop/run.mjs"
+    "test:reconstruction-release": "node scripts/check-browser-reconstruction.cjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

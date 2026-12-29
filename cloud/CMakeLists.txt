@@ -4,7 +4,7 @@ project(cptimer_cloud LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../native/ios/Core")
+set(CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../packages/cube-core")
 set(CFOP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../packages/cfop")
 
 add_library(cptimer_cfop STATIC
