@@ -136,11 +136,11 @@ int main(int argc, char** argv) {
   auto searchStart = std::chrono::steady_clock::now();
   bool usedStandard = false;
   auto rec = cube::reconstructSolve(
-      observations, scramble, stopMs, topFace, frontFace, /*standardMode=*/false, beam, nullptr);
+      observations, scramble, stopMs, topFace, frontFace, /*standardMode=*/false, beam, nullptr, /*stableStickerScoring=*/true);
   if (!rec.ok) {
     usedStandard = true;
     rec = cube::reconstructSolve(
-        observations, scramble, stopMs, topFace, frontFace, /*standardMode=*/true, beam, nullptr);
+        observations, scramble, stopMs, topFace, frontFace, /*standardMode=*/true, beam, nullptr, /*stableStickerScoring=*/true);
   }
   auto searchEnd = std::chrono::steady_clock::now();
   const double searchMs = std::chrono::duration<double, std::milli>(searchEnd - searchStart).count();

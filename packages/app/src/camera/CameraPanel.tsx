@@ -1,5 +1,5 @@
 /** The live camera card: preview, camera choice, recording light, on/off. */
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Select } from '../components/Select.js';
 import type { Camera } from './useCamera.js';
 import { ScrambleCheck } from './ScrambleCheck.js';
@@ -21,6 +21,7 @@ interface Props {
   check?: ScrambleCheckView | null;
   followStatus?: ScrambleCheckView | null;
   reconstruct?: ReconstructStatus | null;
+  reconstructionProgress?: ReactNode;
   followCube?: boolean;
   box?: LiveCubeBox;
   phone: ReturnType<typeof usePhoneCamera>;
@@ -44,7 +45,7 @@ function reconstructLine(s: ReconstructStatus): string | null {
   }
 }
 
-export function CameraPanel({ camera, active, recording, deviceId, blockedReason, onActive, onDevice, check, followStatus, reconstruct, calibration, followCube, box, phone, canSwitchSource, videoRef }: Props) {
+export function CameraPanel({ camera, active, recording, deviceId, blockedReason, onActive, onDevice, check, followStatus, reconstruct, reconstructionProgress, calibration, followCube, box, phone, canSwitchSource, videoRef }: Props) {
   const reconLine = reconstruct ? reconstructLine(reconstruct) : null;
   const pairing = phone.pairing;
   const usingPhone = pairing.state !== 'idle' && pairing.state !== 'error';
@@ -106,6 +107,7 @@ export function CameraPanel({ camera, active, recording, deviceId, blockedReason
       {pairing.state === 'error' && <p className="camera-pairing" role="status">{pairing.error}</p>}
       {check && camera.stream && <ScrambleCheck view={check} calibration={recording ? undefined : calibration} />}
       {!check && followCube && followStatus?.status === 'no-server' && <p className="camera-recon bad" role="status">Cube following unavailable: {followStatus.note || 'Check WebGPU support and retry.'}</p>}
+      {reconstructionProgress}
       {reconLine && (
         <p className={`camera-recon${reconstruct?.stage === 'failed' ? ' bad' : ''}`} role="status" aria-live="polite">
           {reconLine}

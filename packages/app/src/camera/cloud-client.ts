@@ -51,6 +51,18 @@ export interface CloudReconstructResponse {
   cost?: CloudCostEstimate;
 }
 
+export const CLOUD_UPLOAD_NETWORK_ERROR = 'Network error uploading to cloud GPU.';
+
+export function describeCloudReconstructionFailure(reason: string): string {
+  switch (reason) {
+    case 'replay-not-solved': return 'The inferred moves did not solve the saved scramble.';
+    case 'last-turn-not-observed': return 'The clip did not confirm the final turn.';
+    case 'finish-not-observed': return 'The clip did not show a clear solved state.';
+    case 'unsolved-state-not-observed': return 'The clip did not show enough of the scrambled cube.';
+    default: return reason;
+  }
+}
+
 /** Accepts https:// URLs or loopback http:// (for local testing), trimming trailing slashes. */
 export function normaliseCloudEndpoint(raw: string | undefined): string | null {
   if (!raw) return null;
@@ -136,7 +148,7 @@ export async function reconstructOnCloud(params: {
       }
     };
     xhr.upload.onload = () => params.onPhase?.('processing', 1);
-    xhr.onerror = () => reject(new Error('Network error uploading to cloud GPU.'));
+    xhr.onerror = () => reject(new Error(CLOUD_UPLOAD_NETWORK_ERROR));
     xhr.ontimeout = () => reject(new Error('Cloud GPU request timed out after 180 s.'));
     xhr.onload = () => {
       let body: CloudReconstructResponse & { detail?: string; error?: string } | null = null;

@@ -1,5 +1,5 @@
 import type { FaceletString, Move, TimedMove } from '@cube/contracts';
-import { applyMove, parseAlg } from '@cube/engine';
+import { applyMove, isRotation, parseAlg } from '@cube/engine';
 import { ease } from './geometry.js';
 
 const SOLVED = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
@@ -22,6 +22,24 @@ function prefixStates(scramble: string, moves: readonly TimedMove[]): FaceletStr
   }
   cache.set(moves, { scramble, states });
   return states;
+}
+
+/** Animate timestamp-only regrips in the space between turns, without retiming the solve itself. */
+export function replayMovesWithRotations(moves: readonly TimedMove[], endMs: number): TimedMove[] {
+  const rotationMs = 160;
+  let previousEnd = 0;
+  return moves.map((timed, index) => {
+    let replay = timed;
+    if (isRotation(timed.move) && timed.startMs === timed.endMs) {
+      const stamp = timed.endMs;
+      const startMs = Math.min(stamp, Math.max(previousEnd, stamp - rotationMs));
+      const nextStart = moves[index + 1]?.startMs ?? endMs;
+      const stopMs = Math.max(stamp, Math.min(startMs + rotationMs, nextStart, endMs));
+      replay = { ...timed, startMs, endMs: stopMs };
+    }
+    previousEnd = replay.endMs;
+    return replay;
+  });
 }
 
 /**

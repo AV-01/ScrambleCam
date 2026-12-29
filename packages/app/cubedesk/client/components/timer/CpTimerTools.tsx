@@ -1,4 +1,4 @@
-import {useState, useEffect, useRef} from 'react';
+import {useState, useEffect, useLayoutEffect, useRef} from 'react';
 import {useLiveQuery} from 'dexie-react-hooks';
 import {cameraCalibrationFor, effectiveCameraId, withCameraCalibration} from '@cptimer/camera/camera-identity';
 import {CameraPanel} from '@cptimer/camera/CameraPanel';
@@ -7,6 +7,7 @@ import {useCamera, useSolveRecorder} from '@cptimer/camera/useCamera';
 import {useVideoReconstruct} from '@cptimer/camera/useVideoReconstruct';
 import {Modal} from '@cptimer/components/Modal';
 import {PovCalibration} from '@cptimer/components/PovCalibration';
+import {ReconstructionProgress} from '@/components/solve-info/ReconstructionProgress';
 import {RecordedSolveAnalysis} from '@/components/solve-info/RecordedSolveAnalysis';
 import {db, loadSettings, saveSettings, type SolveRow} from '@cptimer/data/db';
 import {DEFAULT_SETTINGS} from '@cptimer/data/settings';
@@ -44,6 +45,7 @@ export function useCpTimerTools() {
 	const settings = useLiveQuery(loadSettings, [], DEFAULT_SETTINGS);
 	const timerType = useSettings('timer_type');
 	const manual = useSettings('manual_entry');
+	const inspection = useSettings('inspection');
 	const timerDisabled = manual || timerType !== 'keyboard';
 	const camera = useCamera(cameraOn && !timerDisabled, settings.cameraId);
 	const deviceId = effectiveCameraId(camera.stream, settings.cameraId);
@@ -54,24 +56,26 @@ export function useCpTimerTools() {
 	const {enqueue} = reconstruction;
 	const timer = useSelector((state: RootState) => state.timer);
 	const attempt = timer.inInspection || !!timer.spaceTimerStarted || !!timer.timeStartedAt;
+	const shouldRecord = !!timer.timeStartedAt || (!inspection && !timer.inInspection && !!timer.spaceTimerStarted);
 	const inspectionStart = useRef<number | null>(null);
 
 	useEffect(() => {
 		if (timer.inInspection) inspectionStart.current ??= performance.now();
 	}, [timer.inInspection]);
 
+	useLayoutEffect(() => {
+		if (shouldRecord && !timerDisabled) recorder.start();
+	}, [shouldRecord, recorder.start, timerDisabled]);
+
 	useEffect(() => {
-		if (attempt) {
-			if (!timerDisabled) recorder.start();
-			return;
-		}
+		if (attempt) return;
 		// CubeDesk persists a completed attempt just after clearing the timer state.
 		const discard = window.setTimeout(() => {
 			if (recorder.isRecording()) recorder.discard();
 			inspectionStart.current = null;
 		}, 80);
 		return () => window.clearTimeout(discard);
-	}, [attempt, recorder.start, recorder.discard, recorder.isRecording, timerDisabled]);
+	}, [attempt, recorder.discard, recorder.isRecording]);
 
 	useEffect(() => {
 		let active = true;
@@ -164,7 +168,9 @@ export function useCpTimerTools() {
 						.catch(() => toastError('Could not save the camera selection.'))}
 					phone={phone}
 					canSwitchSource={false}
-					reconstruct={reconstruction.status}
+					reconstructionProgress={reconstruction.status.stage !== 'idle' && (
+						<ReconstructionProgress reconstruction={reconstruction} solveId={reconstruction.status.solveId} compact />
+					)}
 				/>
 			</section>
 		),

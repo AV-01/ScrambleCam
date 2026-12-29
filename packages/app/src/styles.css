@@ -1489,10 +1489,6 @@ td {
   line-height: 1.45;
 }
 
-.coach-source {
-  margin: 10px 0 0;
-  font-size: 12px;
-}
 
 @media (max-width: 800px) {
   .solve-view.with-analysis {

@@ -156,6 +156,13 @@ bool cameraGrips(const FrameObservation& o, std::array<Quat, 24>& out) {
   return true;
 }
 
+// Reads from a tilted face and from unsettled geometry are weaker evidence.
+double stickerEvidenceWeight(const FrameObservation& frame, const SideReading& side, const StickerReading& sticker) {
+  const double confidence = std::clamp((sticker.confidence - 0.50) / 0.40, 0.0, 1.0);
+  const double view = std::isfinite(side.view) && side.view > 0 ? std::clamp(side.view, 0.4, 1.0) : 1.0;
+  return (0.45 + 0.55 * confidence) * view * (frame.midTurn ? 0.65 : 1.0);
+}
+
 // Camera slab helper (decode.ts)
 struct SlabTable {
   std::array<uint64_t, 9> slabMask{};  // bitmask of facelets (0..53) moved by slab k
@@ -622,7 +629,7 @@ int f2lDoneIndex(const DecodeOutput& out) {
 }
 
 bool fitLastLayer(DecodeOutput& out, const std::vector<FrameObservation>& observations,
-                  double stopMs, int preferView, const std::atomic<bool>* cancel) {
+                  double stopMs, int preferView, const std::atomic<bool>* cancel, bool stableStickerScoring) {
   int k = f2lDoneIndex(out);
   if (k < 0) return false;
   const FaceletArray start = out.states[k];
@@ -651,13 +658,14 @@ bool fitLastLayer(DecodeOutput& out, const std::vector<FrameObservation>& observ
       for (int i = 0; i < 9; ++i) {
         const auto& r = o.sides[si].stickers[i];
         if (r.color < 0 || r.confidence <= 0.5f) continue;
+        const double weight = stableStickerScoring ? stickerEvidenceWeight(o, o.sides[si], r) : wt;
         std::array<double, 6> sc{};
         for (int fi = 0; fi < 6; ++fi) {
           if (r.hasProbs) {
             double v = std::max(-3.0, std::min(1.5, std::log(6.0 * r.probs[fi] + 1e-9)));
-            sc[fi] = v * wt;
+            sc[fi] = v * weight;
           } else {
-            sc[fi] = (fi == r.color ? r.confidence : -r.confidence) * wt;
+            sc[fi] = (fi == r.color ? r.confidence : -r.confidence) * weight;
           }
         }
         raw.push_back({si * 9 + i, static_cast<uint8_t>(r.color), r.confidence, sc});
@@ -1526,6 +1534,7 @@ DecodeOutput decodeObservations(const std::vector<FrameObservation>& observation
     double tMs;
     std::vector<Item> items;
     bool hasMotion;
+    bool hasTurnEvidence;
     std::array<double, 18> motion;
     bool hasPose;
     int poseIdx;
@@ -1563,12 +1572,14 @@ DecodeOutput decodeObservations(const std::vector<FrameObservation>& observation
           Item it{};
           it.j = static_cast<uint8_t>(facelet);
           it.f = static_cast<uint8_t>(r.color);
-          it.w = 0.3 + 0.7 * r.confidence;
+          const double weight = opts.stableStickerScoring ? stickerEvidenceWeight(o, o.sides[si], r) : 1.0;
+          it.w = (0.3 + 0.7 * r.confidence) * weight;
           it.si = si;
+          fd.hasTurnEvidence |= idx != 4;
           if (opts.soft && r.hasProbs) {
             it.hasSoft = true;
             for (int c = 0; c < 6; ++c) {
-              it.soft[c] = std::max(-3.0, std::min(1.5, std::log(6.0 * r.probs[c] + 1e-6)));
+              it.soft[c] = weight * std::max(-3.0, std::min(1.5, std::log(6.0 * r.probs[c] + 1e-6)));
             }
           }
           fd.items.push_back(it);
@@ -1651,6 +1662,7 @@ DecodeOutput decodeObservations(const std::vector<FrameObservation>& observation
       return {best, bs};
     };
 
+    const bool canExpandTurns = !opts.stableStickerScoring || fr.hasTurnEvidence || fr.hasMotion;
     nextMap.clear();
     auto pushNode = [&](const HypNode& node) {
       HypKey key{node.facelets, node.rot, static_cast<uint8_t>(node.done ? 1 : 0), 0, -1};
@@ -1691,6 +1703,7 @@ DecodeOutput decodeObservations(const std::vector<FrameObservation>& observation
           stay.score = h.score - switched + scoreAt(h.facelets, rot);
           pushNode(std::move(stay));
         }
+        if (!canExpandTurns) continue;
         for (const auto& m : FACE_MOVES) {
           if (sameFaceGapMs > 0 && h.hasMove && h.move.family == m.family &&
               ((h.move.amount + m.amount) % 4 == 0) && (fr.tMs - h.tMs < sameFaceGapMs)) {
@@ -1721,7 +1734,7 @@ DecodeOutput decodeObservations(const std::vector<FrameObservation>& observation
       }
     }
 
-    if (opts.macros) {
+    if (opts.macros && canExpandTurns) {
       int macroLimit = std::min<int>(50, static_cast<int>(hyps.size()));
       for (int mi = 0; mi < macroLimit; ++mi) {
         int hi = hyps[mi];
@@ -1949,7 +1962,7 @@ DecodeOutput decodeRealVideo(const std::vector<FrameObservation>& observations,
       if (!g.second.empty()) grip = g.second.back();
     }
     double stopMs = opts.hasStopMs ? opts.stopMs : std::numeric_limits<double>::infinity();
-    fitLastLayer(out, obs, stopMs, grip, cancel);
+    fitLastLayer(out, obs, stopMs, grip, cancel, opts.stableStickerScoring);
   }
   return out;
 }
@@ -2072,7 +2085,8 @@ ReconstructionResult reconstructSolve(const std::vector<FrameObservation>& obser
                                       const std::string& frontFace,
                                       bool standardMode,
                                       int beam,
-                                      const std::atomic<bool>* cancel) {
+                                      const std::atomic<bool>* cancel,
+                                      bool stableStickerScoring) {
   ReconstructionResult res{};
   res.finish = checkFinishEvidence(observations, stopMs);
   if (!res.finish.confirmed) {
@@ -2122,6 +2136,7 @@ ReconstructionResult reconstructSolve(const std::vector<FrameObservation>& obser
   opts.stopMs = standardMode ? (stopMs + 1500.0) : stopMs;
   opts.hasStopMs = true;
   opts.poseOrientations = true;
+  opts.stableStickerScoring = stableStickerScoring;
   if (!standardMode) opts.beam = beam;
 
   std::vector<FrameObservation> searchFrames;

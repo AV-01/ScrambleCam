@@ -1,6 +1,9 @@
+import {ReconstructionProgress} from '@/components/solve-info/ReconstructionProgress';
+import {Button} from '@/components/ui/button';
 import type {Solve} from '@/types/solve';
+import {CLOUD_UPLOAD_NETWORK_ERROR, describeCloudReconstructionFailure} from '@cptimer/camera/cloud-client';
 import {SolveVideo} from '@cptimer/camera/SolveVideo';
-import {reconstructNote, reconstructProgress, type VideoReconstruct} from '@cptimer/camera/useVideoReconstruct';
+import {reconstructProgress, type VideoReconstruct} from '@cptimer/camera/useVideoReconstruct';
 import {SolveAnalysis} from '@cptimer/components/SolveAnalysis';
 import type {CubeAppearance} from '@cptimer/cube/appearance';
 import {db} from '@cptimer/data/db';
@@ -29,9 +32,11 @@ export function RecordedSolveAnalysis({solve, savingClip, reconstruction, appear
 	const status = current.stage !== 'idle' && current.solveId === solve.id ? current : null;
 	const progress = reconstructProgress(reconstruction, solve.id);
 	const error = status?.stage === 'failed' ? status.reason : row?.videoReconstructionError;
+	const canRetryUpload = progress === null && error === CLOUD_UPLOAD_NETWORK_ERROR
+		&& !!cloudVision && !!video && !!solve.scramble && !row?.reconstruction;
 	const summary = progress !== null
-		? (status ? reconstructNote(status) : 'Queued for analysis…')
-		: error ? `Couldn’t reconstruct this solve. ${error}`
+		? null
+		: error ? `Couldn’t reconstruct this solve. ${describeCloudReconstructionFailure(error)}`
 		: !stored ? 'Loading analysis…'
 		: savingClip ? 'Saving recording…'
 		: video && !solve.scramble ? 'No scramble was saved for this solve.'
@@ -42,9 +47,12 @@ export function RecordedSolveAnalysis({solve, savingClip, reconstruction, appear
 	return (
 		<div className="cptimer-tools cptimer-analysis-tab w-full min-w-0 space-y-3">
 			{summary && <p className="text-text/70 text-sm" role="status">{summary}</p>}
-			{progress !== null && (
-				<progress className="cptimer-analysis-progress" aria-label="Reconstruction progress" value={progress} max={1} />
+			{canRetryUpload && (
+				<Button variant="secondary" onClick={() => reconstruction.enqueue(solve.id, solve.scramble)}>
+					Retry upload
+				</Button>
 			)}
+			<ReconstructionProgress reconstruction={reconstruction} solveId={solve.id} />
 			{row?.reconstruction ? (
 				<>
 					<SolveAnalysis

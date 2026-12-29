@@ -8,7 +8,10 @@ import {useSettings} from '@/util/hooks/useSettings';
 import React, {useEffect, useMemo} from 'react';
 
 const eventType = '333';
-const headerOptions = {eventTypes: [eventType]};
+const headerOptions = {
+	eventTypes: [eventType],
+	customHeadersLeft: <img src="/icon.svg" alt="cpTimer" width={32} height={32} className="size-8 shrink-0" />,
+};
 
 export default function DefaultTimer() {
 	const me = useMe();

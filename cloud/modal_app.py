@@ -389,6 +389,7 @@ def create_fastapi_app(infer_remote):
         return {
             "ok": True,
             "service": "cptimer-vision-analysis-split",
+            "decoderScoring": "stable-stickers",
             "gpu": os.environ.get("CPTIMER_MODAL_GPU", "T4"),
             "authRequired": bool(os.environ.get("CPTIMER_API_TOKEN", "").strip()),
         }
@@ -588,7 +589,7 @@ if modal is not None:
         .add_local_dir(str(REPO_ROOT / "packages" / "cfop"), remote_path="/src/packages/cfop", copy=True)
         .add_local_dir(str(REPO_ROOT / "cloud"), remote_path="/src/cloud", copy=True)
         .run_commands(
-            "cmake -S /src/cloud -B /tmp/build -DCMAKE_BUILD_TYPE=Release && "
+            "cmake -S /src/cloud -B /tmp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF && "
             "cmake --build /tmp/build -j && "
             "mkdir -p /opt/cptimer && "
             "cp /tmp/build/cptimer_cloud /tmp/build/cfop /opt/cptimer/ && "

@@ -435,7 +435,7 @@ function Workspace({ settings, update, sessions, session }: WorkspaceProps) {
     onCallout,
     disabled: modalOpen || view !== 'timer' || settings.inputMode !== 'timer',
   });
-  // Start filming at inspection (or the hold), throw away cancelled attempts.
+  // Film the solve, including the starting hold when inspection is off.
   const lastPhase = useRef(timer.state.phase);
   useEffect(() => {
     const prev = lastPhase.current;

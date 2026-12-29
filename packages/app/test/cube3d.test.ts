@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Move, MoveFamily, TimedMove } from '@cube/contracts';
 import { applyMove, formatAlg, invertAlg, parseAlg } from '@cube/engine';
-import { stateAt } from '../src/cube3d/state.js';
+import { replayMovesWithRotations, stateAt } from '../src/cube3d/state.js';
 import {
   FACE_NORMAL,
   FACE_ORDER,
@@ -51,6 +51,28 @@ describe('stateAt', () => {
     expect(stateAt('', moves, 0).facelets).toBe(applyMove(SOLVED, parseAlg('x')[0]!));
     expect(stateAt('', moves, 0).turning).toBeNull();
     expect(stateAt('', moves, 550).turning?.move.family).toBe('R');
+  });
+});
+
+describe('replayMovesWithRotations', () => {
+  it.each(['x', "y'", 'z2'])('animates a timestamp-only %s without changing the recorded moves', (rotation) => {
+    const moves = [tm('R', 100, 200), tm(rotation, 400, 400), tm('U', 500, 600)];
+    const replay = replayMovesWithRotations(moves, 600);
+    expect(replay[0]).toBe(moves[0]);
+    expect(replay[2]).toBe(moves[2]);
+    expect(replay[1]).toMatchObject({ startMs: 240, endMs: 400 });
+    expect(stateAt('', replay, 320).turning?.move).toEqual(moves[1]!.move);
+    expect(stateAt('', replay, 400)).toEqual(stateAt('', moves, 400));
+    expect(moves[1]).toMatchObject({ startMs: 400, endMs: 400 });
+  });
+
+  it('uses the following gap when the previous turn ends at the same timestamp', () => {
+    const moves = [tm('R', 100, 200), tm('x', 200, 200), tm('y', 260, 260), tm('U', 290, 360)];
+    const replay = replayMovesWithRotations(moves, 360);
+    expect(replay.slice(1, 3).map(({ startMs, endMs }) => [startMs, endMs])).toEqual([[200, 260], [260, 290]]);
+    expect(stateAt('', replay, 240).turning?.move.family).toBe('x');
+    expect(stateAt('', replay, 275).turning?.move.family).toBe('y');
+    expect(stateAt('', replay, 360)).toEqual(stateAt('', moves, 360));
   });
 });
 

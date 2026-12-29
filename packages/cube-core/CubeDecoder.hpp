@@ -58,6 +58,7 @@ struct DecodeOptions {
   bool poseOrientations = false;
   double wasteCost = 0.0;
   double runWindowMs = 1000.0;
+  bool stableStickerScoring = false;
 };
 
 struct RealVideoOptions : DecodeOptions {
@@ -146,6 +147,7 @@ ReconstructionResult reconstructSolve(const std::vector<FrameObservation>& obser
                                       const std::string& frontFace,
                                       bool standardMode,
                                       int beam = 80,
-                                      const std::atomic<bool>* cancel = nullptr);
+                                      const std::atomic<bool>* cancel = nullptr,
+                                      bool stableStickerScoring = false);
 
 }  // namespace cube

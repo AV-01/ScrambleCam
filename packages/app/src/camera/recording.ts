@@ -1,7 +1,7 @@
 /**
  * When the camera records, decided from the timer alone (pure, tested):
- * recording starts when inspection starts, or when you start holding if
- * inspection is off, so the clip has the pickup in it; it stops a moment
+ * recording starts when the solve starts, or when you start holding if
+ * inspection is off, so the clip has the pickup in it. It stops a moment
  * after the timer stops; an attempt that is cancelled is thrown away.
  *
  * Markers place the timer's events on the video's own clock.
@@ -25,7 +25,7 @@ export type RecordingAction = 'start' | 'discard' | null;
 
 /** What a timer phase change means for the recorder. A finished solve is handled by `markersFor`. */
 export function recordingAction(prev: TimerState['phase'], next: TimerState['phase'], recording: boolean): RecordingAction {
-  if (!recording && (next === 'inspecting' || (next === 'holding' && prev === 'idle'))) return 'start';
+  if (!recording && (next === 'running' || (next === 'holding' && prev === 'idle'))) return 'start';
   // Back to idle without a finish (Escape, or a hold released too early): nothing to keep.
   if (recording && next === 'idle' && prev !== 'running') return 'discard';
   return null;
@@ -34,8 +34,10 @@ export function recordingAction(prev: TimerState['phase'], next: TimerState['pha
 /** Markers for a finished solve recorded from `videoStartMs` (all on the performance.now() clock). */
 export function markersFor(videoStartMs: number, finished: FinishedSolve): VideoMarkers {
   const at = (t: number) => Math.max(0, Math.round(t - videoStartMs));
+  const inspectionStart = finished.inspectionMs === null ? null : finished.startMs - finished.inspectionMs;
   return {
-    inspectionStartMs: finished.inspectionMs === null ? null : at(finished.startMs - finished.inspectionMs),
+    inspectionStartMs: inspectionStart !== null && inspectionStart >= videoStartMs && inspectionStart < finished.startMs
+      ? at(inspectionStart) : null,
     startMs: at(finished.startMs),
     stopMs: at(finished.stopMs),
     durationMs: at(finished.stopMs) + TAIL_MS,

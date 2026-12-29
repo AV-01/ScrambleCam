@@ -10,7 +10,7 @@ import type { Penalty } from '@cube/timer';
 import { db, loadSettings } from '../data/db.js';
 import type { OrientationColour } from '../data/settings.js';
 import { activeCloudConfig, normaliseCloudPenalty, reconstructOnCloud, type CloudCostEstimate } from './cloud-client.js';
-import { extractCloudFramesPack } from './cloud-frames.js';
+import { extractCloudFramesPack, type CloudFrameProgress } from './cloud-frames.js';
 import type { DecodeReply, DecodeRequest } from './decode.worker.js';
 import { FINISH_GRACE_MS, finishPenaltyPatch } from './finish-penalty.js';
 import { cameraBoxTrack } from '../share/follow.js';
@@ -21,9 +21,11 @@ const FACE_OF: Record<OrientationColour, string> = { white: 'U', yellow: 'D', gr
 
 export type ReconstructBackend = 'webgpu' | 'wasm' | 'cloud';
 
+type CloudStep = 'preparing' | 'uploading' | 'analyzing' | 'finishing';
+
 export type ReconstructStatus =
   | { stage: 'idle' }
-  | { stage: 'reading'; solveId: string; fraction: number; queued: number; backend?: ReconstructBackend; backendError?: string; cloudStep?: 'preparing' | 'uploading' | 'analyzing' | 'finishing' }
+  | { stage: 'reading'; solveId: string; fraction: number; queued: number; backend?: ReconstructBackend; backendError?: string; cloudStep?: CloudStep; frames?: CloudFrameProgress }
   | { stage: 'downloading'; solveId: string; modelName: string; fraction: number; attempt: number; queued: number }
   | { stage: 'loading-models'; solveId: string; modelName: string; fraction: number; queued: number }
   | { stage: 'decoding'; solveId: string; queued: number; backend?: ReconstructBackend; backendError?: string; thorough?: boolean }
@@ -35,7 +37,11 @@ interface Job { solveId: string; scramble: string }
 /** Reconstructions not finished yet, kept across page reloads in this browser. */
 const SAVED_KEY = 'cube-timer:reconstruct-queue:v2';
 function loadSaved(): Job[] {
-  try { const v = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]') as unknown; return Array.isArray(v) ? (v as Job[]) : []; } catch { return []; }
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]') as unknown;
+    return Array.isArray(v) ? (v as (Job & { recoveryOnly?: boolean; localRecovery?: boolean })[])
+      .filter((job) => !job.recoveryOnly && !job.localRecovery) : [];
+  } catch { return []; }
 }
 function save(jobs: Job[]): void {
   try { localStorage.setItem(SAVED_KEY, JSON.stringify(jobs)); } catch { /* storage unavailable: a reload starts over */ }
@@ -109,11 +115,12 @@ export function useVideoReconstruct(): VideoReconstruct {
           const frontFace = orient ? FACE_OF[orient.front] : 'B';
           let lastCloudTick = 0;
           let overall = 0;
-          const setCloudProgress = (cloudStep: 'preparing' | 'uploading' | 'analyzing' | 'finishing', value: number) => {
+          const setCloudProgress = (cloudStep: CloudStep, value: number, frames?: CloudFrameProgress) => {
             if (!alive.current) return;
             overall = Math.max(overall, Math.min(1, Math.max(0, value)));
-            setStatus({ stage: 'reading', solveId: job.solveId, fraction: overall, queued, backend: 'cloud', cloudStep });
+            setStatus({ stage: 'reading', solveId: job.solveId, fraction: overall, queued, backend: 'cloud', cloudStep, frames });
           };
+          setCloudProgress('preparing', 0);
           const prepStartedAt = performance.now();
           let framesPack: Blob | undefined;
           let packedFrames: number | undefined;
@@ -122,11 +129,11 @@ export function useVideoReconstruct(): VideoReconstruct {
               video.blob,
               Math.max(0, startMs - 350),
               Math.min(video.markers.durationMs, stopMs + FINISH_GRACE_MS),
-              (fraction) => {
-                const now = Date.now();
-                if (now - lastCloudTick >= 120 || fraction >= 1) {
+              (frames) => {
+                const now = performance.now();
+                if (now - lastCloudTick >= 120 || !frames.estimated) {
                   lastCloudTick = now;
-                  setCloudProgress('preparing', 0.25 * fraction);
+                  setCloudProgress('preparing', 0.25 * frames.fraction, frames);
                 }
               },
             );
@@ -138,35 +145,19 @@ export function useVideoReconstruct(): VideoReconstruct {
           const prepMs = Math.round(performance.now() - prepStartedAt);
           setCloudProgress('uploading', Math.max(overall, 0.25));
           lastCloudTick = 0;
-          // Estimated 15 s analyzing ticker with random jitter steps from 55% -> 96%,
-          // freezing gently near 96% if the server runs longer, and zipping to 100% on return.
+          // Modal returns a single response. The bar estimates progress while the request is open.
           let analyzeTimer: ReturnType<typeof setTimeout> | undefined;
-          let analyzeStartAt = 0;
-          const stopAnalyzeTicker = () => {
-            if (analyzeTimer !== undefined) {
-              clearTimeout(analyzeTimer);
-              analyzeTimer = undefined;
-            }
-          };
           const startAnalyzeTicker = () => {
             if (analyzeTimer !== undefined || !alive.current) return;
-            analyzeStartAt = Date.now();
-            setCloudProgress('analyzing', Math.max(overall, 0.55));
+            const started = performance.now();
+            setCloudProgress('analyzing', 0.55);
             const tick = () => {
               if (!alive.current) return;
-              const elapsedS = (Date.now() - analyzeStartAt) / 1000;
-              // Decelerating ease curve over 15 s with small random jitter.
-              const t = Math.min(1, elapsedS / 15);
-              const eased = 1 - Math.pow(1 - t, 2.2);
-              const target = 0.55 + 0.41 * eased;
-              const jitter = (Math.random() - 0.15) * 0.025;
-              const next = Math.min(0.96, Math.max(overall, target + jitter));
-              setCloudProgress('analyzing', next);
-              if (elapsedS < 15.5 || overall < 0.955) {
-                analyzeTimer = setTimeout(tick, 240 + Math.random() * 420);
-              }
+              const elapsed = Math.min(1, (performance.now() - started) / 15_000);
+              setCloudProgress('analyzing', 0.55 + 0.41 * elapsed);
+              if (elapsed < 1) analyzeTimer = setTimeout(tick, 300);
             };
-            analyzeTimer = setTimeout(tick, 260 + Math.random() * 260);
+            analyzeTimer = setTimeout(tick, 300);
           };
           let cloudRes: Awaited<ReturnType<typeof reconstructOnCloud>>;
           try {
@@ -191,12 +182,7 @@ export function useVideoReconstruct(): VideoReconstruct {
               },
             });
           } finally {
-            stopAnalyzeTicker();
-          }
-          // Zip the single bar smoothly to 100% before transitioning to done/failed.
-          if (alive.current) {
-            setCloudProgress('finishing', 1);
-            await new Promise((resolve) => setTimeout(resolve, 180));
+            if (analyzeTimer !== undefined) clearTimeout(analyzeTimer);
           }
           readMs = cloudRes.timings ? Math.round(cloudRes.timings.decodeMs + cloudRes.timings.inferenceMs) : undefined;
           decodeMs = cloudRes.timings ? Math.round(cloudRes.timings.solveMs) : undefined;
@@ -245,6 +231,10 @@ export function useVideoReconstruct(): VideoReconstruct {
             await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, videoReconstructionError: undefined, ...patch });
             return patch.videoPenalty?.applied ?? null;
           });
+          if (alive.current) {
+            setCloudProgress('finishing', 1);
+            await new Promise((resolve) => setTimeout(resolve, 180));
+          }
           const durationMs = Math.round(performance.now() - startedAt);
           setStatus({
             stage: 'done',
@@ -431,12 +421,23 @@ export function reconstructNote(s: ReconstructStatus): string | null {
   switch (s.stage) {
     case 'reading': {
       if (s.backend === 'cloud') {
-        const pct = Math.round(100 * s.fraction);
-        const label = s.cloudStep === 'preparing' ? 'Compressing'
-          : s.cloudStep === 'uploading' ? 'Uploading'
-          : s.cloudStep === 'finishing' ? 'Finishing'
-          : 'Analyzing';
-        return `${label}… ${pct}%`;
+        if (s.cloudStep === 'preparing') {
+          const { frames } = s;
+          return frames
+            ? `Compressing frames… ${frames.compressed}/${frames.estimated ? '~' : ''}${frames.total}`
+            : `Preparing frames for compression…`;
+        }
+        if (s.cloudStep === 'uploading') {
+          const percent = Math.round(100 * Math.min(1, Math.max(0, (s.fraction - 0.25) / 0.30)));
+          return `Uploading… ${percent}%`;
+        }
+        if (s.cloudStep === 'finishing') return 'Reconstruction complete · 100%';
+        const phase = s.fraction < 0.65 ? 'Fitting cube geometry'
+          : s.fraction < 0.76 ? 'Following stickers'
+          : s.fraction < 0.86 ? 'Handling finger occlusion'
+          : s.fraction < 0.955 ? 'Checking F2L and other CFOP splits'
+          : 'Waiting for the server to finish';
+        return `${phase}… ${Math.round(100 * s.fraction)}% estimated`;
       }
       return `Reading video${backendTag(s, true)}${s.fraction ? ` ${Math.round(100 * s.fraction)}%` : '…'}`;
     }

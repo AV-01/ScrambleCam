@@ -7,7 +7,7 @@ import { CubeView } from '../cube3d/CubeView.js';
 import { DEFAULT_VIEW, focusAt, focusViews } from '../cube3d/focus.js';
 import { poseAt, replayView, viewForPose, viewPose, type FollowMode, type Orientation, type PoseSample } from '../cube3d/pov.js';
 import { solvePovTrack } from '../camera/camera-pose-track.js';
-import { stateAt } from '../cube3d/state.js';
+import { replayMovesWithRotations, stateAt } from '../cube3d/state.js';
 import { Icon } from './Modal.js';
 import { fitLabel } from './timeline-labels.js';
 import { pairColourTags } from './pair-colours.js';
@@ -32,14 +32,19 @@ const SPEEDS = [0.25, 0.5, 1] as const;
 const FOLLOW_MODES = [['off', 'Off'], ['exact', 'Exact'], ['rough', 'Rough']] as const;
 const FALLBACK_VIEW = viewPose(DEFAULT_VIEW);
 
-const SOURCE_LABEL: Record<Reconstruction['source'], string> = {
-  virtual: 'the virtual cube',
-  smartcube: 'the smart cube',
-  video: 'the video',
-  archive: 'a public reconstruction',
-};
-
 const stepTime = (s: Step) => s.recognitionMs + s.executionMs;
+
+function CaseLabel({ label }: { label?: string | null }) {
+  if (!label) return null;
+
+  return (
+    <span className="case">
+      {label.split(/\b(white|yellow|green|blue|red|orange)\b/g).map((part, index) =>
+        index % 2 === 0 ? part : <span key={index} data-sticker-colour={part}>{part}</span>
+      )}
+    </span>
+  );
+}
 
 function Glyph({ d, fill }: { d: string; fill?: boolean }) {
   return (
@@ -76,6 +81,7 @@ export function SolveAnalysis({ solve, averages, appearance, video, cloudVision 
   const timerStop = Math.max(solve.timeMs, 0);
   const end = video ? Math.max(timerStop, video.markers.durationMs - video.markers.startMs) : timerStop;
   const duration = Math.max(end, analysis.totalMs, 1);
+  const replayMoves = useMemo(() => replayMovesWithRotations(moves, end), [moves, end]);
 
   const [timeMs, setTimeMs] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -97,12 +103,12 @@ export function SolveAnalysis({ solve, averages, appearance, video, cloudVision 
   const startView = useMemo(() => {
     const pose = solve.cuberPov ?? poseAt(track, 0);
     if (!pose) return FALLBACK_VIEW;
-    try { return viewForPose(pose, stateAt(scramble, moves, 0)); } catch { return FALLBACK_VIEW; }
-  }, [solve.cuberPov, track, scramble, moves]);
+    try { return viewForPose(pose, stateAt(scramble, replayMoves, 0)); } catch { return FALLBACK_VIEW; }
+  }, [solve.cuberPov, track, scramble, replayMoves]);
   const physical = poseAt(track, timeMs);
   let measured: Orientation | undefined;
   if (physical && follow !== 'off') {
-    try { measured = viewForPose(physical, stateAt(scramble, moves, timeMs)); } catch { /* no rendering for malformed scrambles */ }
+    try { measured = viewForPose(physical, stateAt(scramble, replayMoves, timeMs)); } catch { /* no rendering for malformed scrambles */ }
   }
   const focus = focusAt(focusSegs, timeMs);
   const rotation = replayView(follow, measured, manual ?? startView, focus ? viewPose(focus) : undefined, (solve.cuberPov || solve.povTransform) ? clamp(timeMs / 400, 0, 1) : 1);
@@ -193,10 +199,10 @@ export function SolveAnalysis({ solve, averages, appearance, video, cloudVision 
     setPlaying(false);
     const t = timeRef.current;
     if (dir > 0) {
-      const next = moves.find((m) => m.endMs > t + 1);
+      const next = replayMoves.find((m) => m.endMs > t + 1);
       seek(next ? next.endMs : end);
     } else {
-      const prev = [...moves].reverse().find((m) => m.endMs < t - 1);
+      const prev = [...replayMoves].reverse().find((m) => m.endMs < t - 1);
       seek(prev ? prev.endMs : start);
     }
   };
@@ -244,7 +250,7 @@ export function SolveAnalysis({ solve, averages, appearance, video, cloudVision 
         )}
         {(!video || showCube) && <div className="sa-cube-pane">
           {video && <div className="sa-cube-caption">Cuber POV{poseStatus && <small>{poseStatus}</small>}</div>}
-          <CubeView className="sa-cube" scramble={scramble} moves={moves} timeMs={timeMs} appearance={appearance}
+          <CubeView className="sa-cube" scramble={scramble} moves={replayMoves} timeMs={timeMs} appearance={appearance}
             rotation={rotation} onRotate={(q) => { setManual(q); if (follow !== 'off') setFollowSaved('off'); }} />
         </div>}
       </div>
@@ -354,7 +360,7 @@ export function SolveAnalysis({ solve, averages, appearance, video, cloudVision 
                       <button type="button" className="sa-row-btn" onClick={(e) => { e.stopPropagation(); seekToStep(i); }}>
                         {stepLabel(s)}
                       </button>
-                      {tag && <span className="case">{tag}</span>}
+                      <CaseLabel label={tag} />
                     </th>
                     <td>{s.moveCount}</td>
                     <td>{sec(s.recognitionMs)}</td>
@@ -378,9 +384,6 @@ export function SolveAnalysis({ solve, averages, appearance, video, cloudVision 
       {(desktopBuild || cloudVision) && <DesktopReview record={record} splits={analysis.splits}
         cloudVision={cloudVision}
         jump={(time) => { setPlaying(false); setPicked(null); seek(time); }} />}
-      <p className="muted coach-source">
-        Moves from {SOURCE_LABEL[solve.reconstruction.source]}. Step detection assumes CFOP.
-      </p>
     </section>
   );
 }
@@ -457,7 +460,7 @@ function Timeline({ splits, duration, timeMs, activeIdx, onSeek, tags }: {
         {hover && splits[hover.i] && (
           <div className="sa-tip" style={{ left: `${hover.x}px` }} role="tooltip">
             <strong>{stepLabel(splits[hover.i]!)}</strong>
-            {(tags.get(hover.i) ?? stepCase(splits[hover.i]!)) && <span className="case">{tags.get(hover.i) ?? stepCase(splits[hover.i]!)}</span>}
+            <CaseLabel label={tags.get(hover.i) ?? stepCase(splits[hover.i]!)} />
             <div>
               {sec(stepTime(splits[hover.i]!))} s · pause {sec(splits[hover.i]!.recognitionMs)} · {splits[hover.i]!.moveCount} moves
             </div>

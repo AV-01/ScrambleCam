@@ -141,10 +141,12 @@ describe('backups and settings', () => {
 });
 
 describe('camera recording', () => {
-  it('starts at inspection, or at the hold when inspection is off', () => {
-    expect(recordingAction('idle', 'inspecting', false)).toBe('start');
+  it('starts at the solve, or at the hold when inspection is off', () => {
+    expect(recordingAction('idle', 'inspecting', false)).toBeNull();
+    expect(recordingAction('inspecting', 'holding', false)).toBeNull();
+    expect(recordingAction('holding', 'inspecting', false)).toBeNull();
+    expect(recordingAction('holding', 'running', false)).toBe('start');
     expect(recordingAction('idle', 'holding', false)).toBe('start');
-    expect(recordingAction('inspecting', 'holding', true)).toBeNull();
     expect(recordingAction('holding', 'running', true)).toBeNull();
   });
 
@@ -162,6 +164,12 @@ describe('camera recording', () => {
       startMs: 8500,
       stopMs: 17_500,
       durationMs: 17_500 + TAIL_MS,
+    });
+    expect(markersFor(21_015, finished)).toEqual({
+      inspectionStartMs: null,
+      startMs: 0,
+      stopMs: 8985,
+      durationMs: 8985 + TAIL_MS,
     });
     expect(markersFor(20_000, { ...finished, inspectionMs: null }).inspectionStartMs).toBeNull();
   });

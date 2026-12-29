@@ -38,6 +38,13 @@ export function encodeFramesPack(frames: readonly PackedFrame[]): Blob {
   return new Blob([out], { type: 'application/octet-stream' });
 }
 
+export interface CloudFrameProgress {
+  fraction: number;
+  compressed: number;
+  total: number;
+  estimated: boolean;
+}
+
 async function canvasToJpegBytes(canvas: OffscreenCanvas | HTMLCanvasElement): Promise<Uint8Array> {
   if (typeof OffscreenCanvas !== 'undefined' && canvas instanceof OffscreenCanvas) {
     const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: JPEG_QUALITY });
@@ -70,12 +77,13 @@ export async function extractCloudFramesPack(
   blob: Blob,
   startMs: number,
   stopMs: number,
-  onProgress?: (fraction: number) => void,
+  onProgress?: (progress: CloudFrameProgress) => void,
 ): Promise<CloudFramesPack> {
   if (![startMs, stopMs].every(Number.isFinite) || startMs < 0 || stopMs <= startMs) {
     throw new Error('Invalid solve video time range.');
   }
   const spanMs = Math.max(1, stopMs - startMs);
+  const estimatedTotal = Math.min(MAX_PACK_FRAMES, Math.floor(spanMs / SAMPLE_INTERVAL_MS) + 1);
   let input: Input | undefined;
   try {
     input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
@@ -151,15 +159,20 @@ export async function extractCloudFramesPack(
         }
         const bytes = await canvasToJpegBytes(outCanvas);
         frames.push({ tMs, bytes });
-        onProgress?.(Math.min(1, Math.max(0, (tMs - startMs) / spanMs)));
+        onProgress?.({
+          fraction: Math.min(1, Math.max(0, (tMs - startMs) / spanMs)),
+          compressed: frames.length,
+          total: Math.max(estimatedTotal, frames.length),
+          estimated: true,
+        });
       } finally {
         sample.close();
       }
     }
 
     if (!frames.length) throw new Error('No decodable frames in the solve window.');
-    onProgress?.(1);
     const packed = encodeFramesPack(frames);
+    onProgress?.({ fraction: 1, compressed: frames.length, total: frames.length, estimated: false });
     return { blob: packed, frameCount: frames.length, bytes: packed.size };
   } finally {
     input?.dispose();
