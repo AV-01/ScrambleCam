@@ -1,0 +1,1 @@
+import{r as e}from"./PaginatedList-B2EmJkGI.js";import{a as t}from"./api-0uN5x3cf.js";var n=`admin-reports`;function r(){let r=t();return()=>{let t=e(n);return r.removeQueries({queryKey:t,type:`inactive`}),r.invalidateQueries({queryKey:t})}}export{r as n,n as t};

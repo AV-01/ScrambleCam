@@ -1,0 +1,1 @@
+var e=0xa00000;4*Math.ceil(e/3);var t=1e5,n=1e3,r=1e4;export{t as i,e as n,n as r,r as t};

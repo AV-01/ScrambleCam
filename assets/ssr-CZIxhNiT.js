@@ -1,0 +1,1 @@
+function e(e,t){return{type:`SET_SSR_VALUE`,payload:{key:e,value:t}}}export{e as t};

@@ -1,0 +1,1 @@
+var e=function(e){return e.STORAGE_ORIGIN=`https://cdn.cubedesk.io`,e}({});function t(t){return t?(t.startsWith(`/`)&&(t=t.substr(1)),`${e.STORAGE_ORIGIN}/${t}`):null}function n(e){return e.startsWith(`/`)&&(e=e.substr(1)),`/cubedesk/${e}`}export{n,t};

@@ -1,0 +1,1 @@
+import{i as e}from"./query-BmgOzlmB.js";import{N as t,R as n}from"./dist-BM0fR6nc.js";function r(r){let i={type:`single_pb`,filterOptions:r},a=n(i);if(a)return a;let o=e({...r,dnf:!1,time:{$gt:0}},{sortBy:`time`,limit:1});if(!o)return null;let s={time:o.time,solve:o};return t(i,s)}export{r as t};

@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{d as t}from"./query-DxQ3Dusl.js";import{t as n}from"./react-DFmRXFOZ.js";var r=e(n(),1);function i(){let[e,n]=(0,r.useState)(0);t(`sessionsDbUpdatedEvent`,()=>n(e+1))}export{i as t};

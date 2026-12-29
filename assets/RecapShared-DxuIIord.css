@@ -1,0 +1,1 @@
+@layer theme,base;@layer components{.recap-page{z-index:50;color:#fff;background:#020305;position:fixed;inset:0}.recap-page-missing{text-align:center;flex-direction:column;justify-content:center;align-items:center;gap:12px;height:100%;padding:24px;display:flex}.recap-page-missing h1{font-size:28px}.recap-page-missing p{color:#ffffffa8;margin-bottom:8px}}@layer utilities;

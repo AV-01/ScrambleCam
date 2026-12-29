@@ -1,0 +1,1 @@
+import"./rolldown-runtime-BLXQ4ufn.js";import{t as e}from"./react-DFmRXFOZ.js";import{t}from"./jsx-runtime-BctIC6o6.js";e();var n=t();function r(e){let{text:t}=e;return t?(0,n.jsx)(`div`,{className:`mt-1.5 table text-sm text-[#e53935]`,children:t}):null}export{r as t};

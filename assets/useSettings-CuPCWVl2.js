@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{d as t,r as n}from"./query-DxQ3Dusl.js";import{t as r}from"./react-DFmRXFOZ.js";var i=e(r(),1);function a(e){let[,r]=(0,i.useState)(0),a=n(e);return t(`settingsDbUpdatedEvent`,t=>{t?.id===e&&r(e=>e+1)},[e]),a}export{a as t};

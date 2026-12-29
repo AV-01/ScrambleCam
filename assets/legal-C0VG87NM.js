@@ -1,0 +1,1 @@
+var e=`October 6, 2026`,t=`kash@cubedesk.io`;export{e as n,t};

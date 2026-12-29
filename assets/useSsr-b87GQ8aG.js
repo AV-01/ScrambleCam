@@ -1,0 +1,1 @@
+import{t as e}from"./ssr-CZIxhNiT.js";import{a as t,i as n}from"./useMe-B9IQi93x.js";function r(r){let i=n(),a=t(e=>r&&r in e.ssr?e.ssr[r]:null);function o(t){i(e(r,t))}return[a,o]}export{r as t};
