@@ -1,6 +1,6 @@
 # Third-party notices
 
-Original cpTimer source uses AGPL-3.0-only. The licenses of separately sourced software and assets are unchanged.
+CubeCam retains code from [cpTimer](https://github.com/sixtyfour1016/cpTimer) under AGPL-3.0-only. The [CubeCam repository](https://github.com/AV-01/CubeCam) contains its current source. The licenses of separately sourced software and assets are unchanged.
 
 The exact installed versions are recorded in [package-lock.json](package-lock.json). The production build generates **third-party-notices.html** and copies the license texts and notices into **licenses/**. The info button opens the notice page. Copyright notices and component credits are preserved. The component texts included in this source distribution are in [release-licenses](release-licenses/).
 
@@ -10,4 +10,4 @@ The exact installed versions are recorded in [package-lock.json](package-lock.js
 - cpTimer was inspired by [csTimer](https://github.com/cs0x7f/cstimer) and reads its backup format. The release does not include csTimer's copied palette presets or the csTimer-derived 4×4 combinatorics helper previously present in the installed cubing.js package.
 - The timer interface includes code from [CubeDesk](https://github.com/kash/cubedesk). Its original [license](packages/app/cubedesk/LICENSE.md) is included alongside the vendored source.
 
-The web and Modal server use FP16 model files derived from the pinned magic-stew checkpoints. See [the model catalog](packages/app/src/camera/model-download.ts) for the upstream checkpoint URLs, sizes, and hashes, and [the model directory](packages/app/public/models/) for the assets bundled with this checkout.
+The web and Modal server use FP16 model files derived from the original cube detection and pose weights in [joongpa’s magic-stew](https://github.com/joongpa/magic-stew/tree/c8f7f96a48b81e22f2e16a1b5c8764f6a132ce7f). See [the model catalog](packages/app/src/camera/model-download.ts) for the upstream checkpoint URLs, sizes, and hashes, and [the model directory](packages/app/public/models/) for the bundled conversions.

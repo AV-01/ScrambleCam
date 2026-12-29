@@ -37,4 +37,9 @@ ctest --test-dir out/cloud --output-on-failure
 
 See the [Modal service guide](cloud/README.md) for deployment and API details. Include the scramble, expected moves, and a clip you have permission to share when reporting a reconstruction issue.
 
-The web and server history comes from the cpTimer web timer branch. The iOS app lives in the separate CubeVision-iOS repository. See [third-party notices](THIRD_PARTY_NOTICES.md) for the upstream UI and dependencies.
+## Credits
+
+- Timer interface from [CubeDesk](https://github.com/kash/cubedesk).
+- Original cube detection and pose weights from [joongpa’s magic-stew](https://github.com/joongpa/magic-stew/tree/c8f7f96a48b81e22f2e16a1b5c8764f6a132ce7f). CubeCam uses FP16 conversions of these checkpoints. The [model catalog](packages/app/src/camera/model-download.ts) records the exact originals and their hashes.
+
+See [third-party notices](THIRD_PARTY_NOTICES.md) for source provenance and licenses.

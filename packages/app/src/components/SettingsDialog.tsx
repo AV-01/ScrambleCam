@@ -619,7 +619,7 @@ export function SettingsDialog({ open, tab, onTab, onClose, settings, onChange, 
               {tabTitle('about')}
               <p className="muted tab-intro">cpTimer v{APP_VERSION} is an open-source speedcubing timer.</p>
               <Row label="Source code" hint="Browse the source and report issues on GitHub.">
-                <a href="https://github.com/sixtyfour1016/cpTimer" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+                <a href="https://github.com/AV-01/CubeCam" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
               </Row>
               <Row label="Third-party licenses" hint="License texts and attribution for bundled components.">
                 <a href="/third-party-notices.html" target="_blank" rel="noopener noreferrer">Third-party notices</a>

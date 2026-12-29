@@ -116,16 +116,20 @@ const htmlRows = entries.map((entry) => {
 }).join('\n');
 const html = `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>cpTimer third-party notices</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CubeCam third-party notices</title>
 <style>body{max-width:72rem;margin:2rem auto;padding:0 1rem;font:16px/1.5 system-ui,sans-serif;color:#17212b}li{margin:.65rem 0;overflow-wrap:anywhere}code{font-family:ui-monospace,monospace}aside{padding:1rem;background:#f3f6f9;border-left:4px solid #59718a}</style></head>
 <body><main><h1>Third-party notices</h1>
-<aside>cpTimer’s original source is licensed under the <a href="./licenses/AGPL-3.0-only.txt">GNU AGPLv3</a>. <a href="https://github.com/sixtyfour1016/cpTimer">Get the corresponding source</a>. Third-party components retain their own terms.</aside>
+<aside>CubeCam retains cpTimer code under the <a href="./licenses/AGPL-3.0-only.txt">GNU AGPLv3</a>. <a href="https://github.com/AV-01/CubeCam">View CubeCam’s source and notices</a>. Third-party components retain their own terms.</aside>
+<ul>
+<li>Timer interface from <a href="https://github.com/kash/cubedesk">CubeDesk</a>.</li>
+<li>Original cube detection and pose weights from <a href="https://github.com/joongpa/magic-stew/tree/c8f7f96a48b81e22f2e16a1b5c8764f6a132ce7f">joongpa’s magic-stew</a>. CubeCam uses FP16 conversions of those weights.</li>
+</ul>
 <p>Some dependencies may be tree-shaken from a particular browser bundle. The package lock is the source of exact resolutions. Where a package did not ship a license file, the metadata is shown without inventing a license text. The installed cubing package permits MPL-2.0 or GPL-3.0-or-later; this candidate stages the MPL-2.0 option.</p>
 <p>The 7.4.0 Workbox runtime identifier is present in the locked 7.4.1 packages themselves; notices follow the installed package release.</p>
 <ul>${htmlRows}</ul>
 <h2>Component source and attribution</h2><ul>${sourceLinks}</ul>
-<p>cpTimer applies its own combinatorics adapter to the cubing.js 4×4 worker. The adapter source and version-checked install script are part of the cpTimer candidate source.</p>
-<p><a href="./">Return to cpTimer</a></p></main></body></html>`;
+<p>The CubeCam repository includes the combinatorics adapter and version-checked install script for the cubing.js 4×4 worker.</p>
+<p><a href="./">Return to CubeCam</a></p></main></body></html>`;
 await writeFile(resolve(publicRoot, 'third-party-notices.html'), html, 'utf8');
 const metadata = { generatedBy: 'node scripts/prepare-third-party-notices.mjs', packages: entries };
 await writeFile(resolve(licensesRoot, 'dependency-licenses.json'), `${JSON.stringify(metadata, null, 2)}\n`, 'utf8');
