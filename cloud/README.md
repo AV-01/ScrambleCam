@@ -1,4 +1,4 @@
-# CubeCam Modal service
+# ScrambleCam Modal service
 
 Runs **only** the camera vision models (NVIDIA T4 GPU via `onnxruntime-gpu`), the native C++17 observation fitter + legal-move decoder (`cptimer_cloud`), and the native C++17 CFOP analysis engine (`cfop`).
 

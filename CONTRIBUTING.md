@@ -1,14 +1,14 @@
-# Contributing to CubeCam
+# Contributing to ScrambleCam
 
-CubeCam is a 3×3 timer with camera reconstruction and CFOP review. Contributions to the interface, reconstruction accuracy, documentation, and tests are welcome. The [README](README.md) maps the main directories.
+ScrambleCam is a 3×3 timer with camera reconstruction and CFOP review. Contributions to the interface, reconstruction accuracy, documentation, and tests are welcome. The [README](README.md) maps the main directories.
 
 ## Get started
 
 Use Node.js 26 and npm.
 
 ```sh
-git clone https://github.com/AV-01/CubeCam.git
-cd CubeCam
+git clone https://github.com/AV-01/ScrambleCam.git
+cd ScrambleCam
 npm ci
 npm run prepare:ort
 npm run dev -- --host 127.0.0.1

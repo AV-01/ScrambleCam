@@ -1,6 +1,6 @@
-# CubeCam
+# ScrambleCam
 
-CubeCam is a 3×3 speedcubing timer with webcam recording, move reconstruction, and CFOP solve review. Solve history and recordings are stored in the browser. The configured reconstruction server receives sampled frames after a recorded solve. Results depend on what the camera can see, and some solves will be reported as unverified.
+ScrambleCam is a 3×3 speedcubing timer with webcam recording, move reconstruction, and CFOP solve review. Solve history and recordings are stored in the browser. The configured reconstruction server receives sampled frames after a recorded solve. Results depend on what the camera can see, and some solves will be reported as unverified.
 
 ## Run the web app
 
@@ -42,6 +42,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and how to report a re
 ## Credits
 
 - Timer interface from [CubeDesk](https://github.com/kash/cubedesk).
-- Original cube detection and pose weights from [joongpa’s magic-stew](https://github.com/joongpa/magic-stew/tree/c8f7f96a48b81e22f2e16a1b5c8764f6a132ce7f). CubeCam uses FP16 conversions of these checkpoints. The [model catalog](packages/app/src/camera/model-download.ts) records the exact originals and their hashes.
+- Original cube detection and pose weights from [joongpa’s magic-stew](https://github.com/joongpa/magic-stew/tree/c8f7f96a48b81e22f2e16a1b5c8764f6a132ce7f). ScrambleCam uses FP16 conversions of these checkpoints. The [model catalog](packages/app/src/camera/model-download.ts) records the exact originals and their hashes.
 
 See [third-party notices](THIRD_PARTY_NOTICES.md) for source provenance and licenses.

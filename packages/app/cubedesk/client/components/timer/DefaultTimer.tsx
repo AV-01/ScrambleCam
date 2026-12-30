@@ -10,7 +10,12 @@ import React, {useEffect, useMemo} from 'react';
 const eventType = '333';
 const headerOptions = {
 	eventTypes: [eventType],
-	customHeadersLeft: <img src="/icon.svg" alt="cpTimer" width={32} height={32} className="size-8 shrink-0" />,
+	customHeadersLeft: (
+		<div className="text-text mr-2 flex shrink-0 items-center gap-1.5 sm:mr-4">
+			<img src="/icon.svg" alt="" width={24} height={24} className="size-6" />
+			<span className="whitespace-nowrap text-base font-semibold sm:text-lg">ScrambleCam</span>
+		</div>
+	),
 };
 
 export default function DefaultTimer() {

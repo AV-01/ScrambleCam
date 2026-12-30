@@ -23,10 +23,10 @@ export const VIEW_PATHS: Record<View, string> = {
 };
 
 export const VIEW_TITLES: Record<View, string> = {
-  timer: 'cpTimer',
-  trainer: 'Trainer · cpTimer',
-  insights: 'Insights · cpTimer',
-  store: 'Theme store · cpTimer',
+  timer: 'ScrambleCam',
+  trainer: 'Trainer · ScrambleCam',
+  insights: 'Insights · ScrambleCam',
+  store: 'Theme store · ScrambleCam',
 };
 
 const base = (): string => {

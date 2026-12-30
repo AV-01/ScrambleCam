@@ -24,7 +24,7 @@ try {
   const page = await fetch(`${base}/cptimer.html`);
   assert.equal(page.status, 200, 'app document failed');
   const html = await page.text();
-  assert.match(html, /<title>cpTimer<\/title>/);
+  assert.match(html, /<title>ScrambleCam<\/title>/);
   assert.match(html, /src="\/src\/main\.tsx"/, 'HTML does not point to the real application entry point');
 
   const entry = await fetch(`${base}/src/main.tsx`);

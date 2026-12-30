@@ -123,14 +123,7 @@ function AppContent(props: Props) {
 
 	return (
 		<>
-			<Header
-				path={path ?? ''}
-				title={
-					path === '/' && !me
-						? "CubeDesk - Rubik's Cube Timer | 1v1 | Trainer"
-						: undefined
-				}
-			/>
+			<Header path={path ?? ''} />
 			{me && !renderBeforeAppLoad ? <LoadingCover fadeOut={appLoaded} /> : null}
 			{appLoaded || renderBeforeAppLoad || (!me && path === '/') ? (
 				<Wrapper {...wrapperProps}>{children}</Wrapper>

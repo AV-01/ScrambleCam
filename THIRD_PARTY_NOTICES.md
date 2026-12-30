@@ -1,6 +1,6 @@
 # Third-party notices
 
-CubeCam retains code from [cpTimer](https://github.com/sixtyfour1016/cpTimer) under AGPL-3.0-only. The [CubeCam repository](https://github.com/AV-01/CubeCam) contains its current source. The licenses of separately sourced software and assets are unchanged.
+ScrambleCam retains code from [cpTimer](https://github.com/sixtyfour1016/cpTimer) under AGPL-3.0-only. The [ScrambleCam repository](https://github.com/AV-01/ScrambleCam) contains its current source. The licenses of separately sourced software and assets are unchanged.
 
 The exact installed versions are recorded in [package-lock.json](package-lock.json). The production build generates **third-party-notices.html** and copies the license texts and notices into **licenses/**. The info button opens the notice page. Copyright notices and component credits are preserved. The component texts included in this source distribution are in [release-licenses](release-licenses/).
 

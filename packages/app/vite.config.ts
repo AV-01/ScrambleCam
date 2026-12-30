@@ -61,8 +61,8 @@ export default defineConfig(({ command, mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg'],
         manifest: {
-          name: 'cpTimer',
-          short_name: 'cpTimer',
+          name: 'ScrambleCam',
+          short_name: 'ScrambleCam',
           description: 'A local speedcubing timer with WCA scrambles, session statistics and video reconstruction.',
           theme_color: '#0b0d12',
           background_color: '#0b0d12',

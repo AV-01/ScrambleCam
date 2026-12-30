@@ -117,10 +117,10 @@ export function TopBar({
         <a
           className="brand"
           href={homeHref}
-          title="cpTimer: back to the timer"
+          title="ScrambleCam: back to the timer"
         >
           <img className="brand-mark" src="/icon.svg" alt="" />
-          <span className="brand-name">cpTimer</span>
+          <span className="brand-name">ScrambleCam</span>
           <span className="brand-version" aria-label={`Version ${APP_VERSION}`}>v{APP_VERSION}</span>
         </a>
 
