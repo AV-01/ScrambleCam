@@ -1,0 +1,1 @@
+import{ft as e}from"./App-DwlrCbvR.js";import{t}from"./jsx-runtime-BctIC6o6.js";var n=t();function r(){return(0,n.jsxs)(`div`,{children:[(0,n.jsx)(`p`,{children:`Deleting your account permanently removes your solves, sessions and stats.`}),(0,n.jsx)(e,{})]})}export{r as default};
