@@ -12,7 +12,7 @@ const headerOptions = {
 	eventTypes: [eventType],
 	customHeadersLeft: (
 		<div className="text-text mr-2 flex shrink-0 items-center gap-1.5 sm:mr-4">
-			<img src="/icon.svg" alt="" width={24} height={24} className="size-6" />
+			<img src="/icon3.svg" alt="" width={24} height={24} className="size-6" />
 			<span className="whitespace-nowrap text-base font-semibold sm:text-lg">ScrambleCam</span>
 		</div>
 	),

@@ -59,7 +59,7 @@ export default defineConfig(({ command, mode }) => {
       // fonts and cubing.js (scramble workers and the 3D preview included).
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg'],
+        includeAssets: ['icon3.svg'],
         manifest: {
           name: 'ScrambleCam',
           short_name: 'ScrambleCam',
@@ -68,7 +68,7 @@ export default defineConfig(({ command, mode }) => {
           background_color: '#0b0d12',
           display: 'standalone',
           icons: [
-            { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: 'icon3.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
           ],
         },
         workbox: {

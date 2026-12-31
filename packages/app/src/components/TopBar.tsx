@@ -119,7 +119,7 @@ export function TopBar({
           href={homeHref}
           title="ScrambleCam: back to the timer"
         >
-          <img className="brand-mark" src="/icon.svg" alt="" />
+          <img className="brand-mark" src="/icon3.svg" alt="" />
           <span className="brand-name">ScrambleCam</span>
           <span className="brand-version" aria-label={`Version ${APP_VERSION}`}>v{APP_VERSION}</span>
         </a>

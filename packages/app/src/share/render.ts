@@ -29,7 +29,7 @@ export async function inspectVideo(video:VideoRow,signal:AbortSignal,format:Vide
   }finally{input.dispose();}
 }
 export async function loadLogo(signal:AbortSignal):Promise<HTMLImageElement> {
-  const image=new Image();image.src='/icon.svg';
+  const image=new Image();image.src='/icon3.svg';
   await abortable(image.decode(),signal);return image;
 }
 export interface RenderRequest {
