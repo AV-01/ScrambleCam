@@ -2,6 +2,10 @@
 
 ScrambleCam is a 3×3 speedcubing timer with webcam recording, move reconstruction, and CFOP solve review. Solve history and recordings are stored in the browser. The configured reconstruction server receives sampled frames after a recorded solve. Results depend on what the camera can see, and some solves will be reported as unverified.
 
+## Demo
+
+[Watch the 30-second walkthrough](docs/scramblecam-demo.mp4) to see a recorded solve, replay speed controls, a Coach tip that jumps to the relevant moment, and the reconstructed moves. [Try ScrambleCam](https://scramble.cam).
+
 ## Run the web app
 
 Use Node.js 26 and npm.
