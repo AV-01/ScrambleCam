@@ -44,4 +44,6 @@ Describe what you expected, what ScrambleCam showed, and the first replay timest
 
 ## Send a change
 
-Open an issue to discuss larger changes, then open a pull request describing the problem, the change, and the checks you ran. Small, focused changes are easier to review. Use a conventional commit subject such as `fix: handle a missing finish frame`. Keep existing third-party license notices and credits with the code they cover.
+Open an issue to discuss larger changes, then open a pull request describing the problem, the change, and the checks you ran. Small, focused changes are easier to review. Keep existing third-party license notices and credits with the code they cover.
+
+All commits must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Use the format `type(scope): description`, with an optional scope. For example, `fix: handle a missing finish frame` or `docs(contributing): require conventional commits`.
