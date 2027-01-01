@@ -111,10 +111,7 @@ export function useCpTimerTools() {
 		try {
 			await createSolveDb(solve);
 			if (!record) return;
-			if (!await record) {
-				reconstruction.report(solve.id, 'the camera did not save a clip');
-				return;
-			}
+			const saved = await record;
 			const recorded = await db.transaction('rw', db.solves, db.videos, async () => {
 				const current = fetchSolve(solve.id);
 				if (!current) {
@@ -130,7 +127,9 @@ export function useCpTimerTools() {
 				await db.solves.put(row);
 				return row;
 			});
-			if (recorded?.scramble && recorded.penalty !== 'DNF') enqueue(recorded.id, recorded.scramble);
+			if (!recorded) return;
+			if (!saved) await reconstruction.report(recorded.id, 'the camera did not save a clip');
+			else if (recorded.scramble && recorded.penalty !== 'DNF') enqueue(recorded.id, recorded.scramble);
 		} finally {
 			if (record) setSavingClips((ids) => ids.filter((id) => id !== solve.id));
 		}

@@ -8,6 +8,7 @@ import Dexie, { type Table } from 'dexie';
 import type { EventId, Session, Solve } from '@cube/timer';
 import type { CaseRecord, SheetEntry } from '@cube/trainer';
 import type { VideoMarkers } from '../camera/recording.js';
+import type { FinishedReconstructionJournal } from '../camera/reconstruction-journal.js';
 import type { FinishPenaltyFields } from '../camera/finish-penalty.js';
 import type { Orientation, PoseSample } from '../cube3d/pov.js';
 import type { CubeRow, LubeRow } from '../gear/types.js';
@@ -25,6 +26,7 @@ export type SolveRow = Solve & FinishPenaltyFields & {
   /** Sparse normalised cube boxes from the camera fitter, for optional export reframing. */
   cameraTrack?: CameraBoxSample[];
   videoReconstructionError?: string;
+  videoReconstructionJournal?: FinishedReconstructionJournal;
 };
 export interface CameraBoxSample { tMs: number; box: { x:number; y:number; w:number; h:number } }
 /** One drilled case. */

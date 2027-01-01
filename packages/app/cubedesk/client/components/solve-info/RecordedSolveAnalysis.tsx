@@ -5,6 +5,7 @@ import {CLOUD_UPLOAD_NETWORK_ERROR, describeCloudReconstructionFailure} from '@c
 import {SolveVideo} from '@cptimer/camera/SolveVideo';
 import {reconstructProgress, type VideoReconstruct} from '@cptimer/camera/useVideoReconstruct';
 import {SolveAnalysis} from '@cptimer/components/SolveAnalysis';
+import {ReconstructionDebugReport} from '@cptimer/components/ReconstructionDebugReport';
 import type {CubeAppearance} from '@cptimer/cube/appearance';
 import {db} from '@cptimer/data/db';
 import {moveText, type WideMoves} from '@cptimer/notation';
@@ -31,7 +32,7 @@ export function RecordedSolveAnalysis({solve, savingClip, reconstruction, appear
 	const current = reconstruction.status;
 	const status = current.stage !== 'idle' && current.solveId === solve.id ? current : null;
 	const progress = reconstructProgress(reconstruction, solve.id);
-	const error = status?.stage === 'failed' ? status.reason : row?.videoReconstructionError;
+	const error = status?.stage === 'failed' ? status.reason : row?.videoReconstructionError ?? row?.videoReconstructionJournal?.reason;
 	const canRetryUpload = progress === null && error === CLOUD_UPLOAD_NETWORK_ERROR
 		&& !!cloudVision && !!video && !!solve.scramble && !row?.reconstruction;
 	const summary = progress !== null
@@ -53,6 +54,7 @@ export function RecordedSolveAnalysis({solve, savingClip, reconstruction, appear
 				</Button>
 			)}
 			<ReconstructionProgress reconstruction={reconstruction} solveId={solve.id} />
+			{progress === null && !savingClip && <ReconstructionDebugReport solveId={solve.id} solve={row} video={video} error={error} />}
 			{row?.reconstruction ? (
 				<>
 					<SolveAnalysis

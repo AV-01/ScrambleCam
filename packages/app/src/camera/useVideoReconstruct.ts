@@ -14,7 +14,7 @@ import { extractCloudFramesPack, type CloudFrameProgress } from './cloud-frames.
 import type { DecodeReply, DecodeRequest } from './decode.worker.js';
 import { FINISH_GRACE_MS, finishPenaltyPatch } from './finish-penalty.js';
 import { cameraBoxTrack } from '../share/follow.js';
-import { summarizeObservations, writeVisionJournal, type ReconstructionDiagnostics } from './reconstruction-journal.js';
+import { diagnosticText, finishVisionJournal, summarizeObservations, writeVisionJournal, type ReconstructionDiagnostics, type ReconstructionJournalEntry } from './reconstruction-journal.js';
 
 /** Colour to the fixed face it is the centre of (U white, F green, R red, D yellow, L orange, B blue). */
 const FACE_OF: Record<OrientationColour, string> = { white: 'U', yellow: 'D', green: 'F', blue: 'B', red: 'R', orange: 'L' };
@@ -64,7 +64,7 @@ export interface VideoReconstruct {
   /** Solves waiting their turn (not the one being worked on). */
   queued: readonly string[];
   enqueue: (solveId: string, scramble: string) => void;
-  report: (solveId: string, reason: string) => void;
+  report: (solveId: string, reason: string) => Promise<void>;
 }
 
 export function useVideoReconstruct(): VideoReconstruct {
@@ -101,6 +101,8 @@ export function useVideoReconstruct(): VideoReconstruct {
       let cloudCost: CloudCostEstimate | undefined;
       let cloudFitted: number | undefined;
       let cloudTotal: number | undefined;
+      let cloudDebug: ReconstructionJournalEntry['cloud'];
+      let cloudToken: string | undefined;
       try {
         const video = await db.videos.get(job.solveId);
         if (!video) throw new Error('no video saved for this solve');
@@ -109,6 +111,8 @@ export function useVideoReconstruct(): VideoReconstruct {
         const cloud = activeCloudConfig(loadedSettings.cloudVision);
         if (cloud) {
           backend = 'cloud';
+          cloudToken = cloud.token;
+          cloudDebug = { phase: 'preparing' };
           setStatus({ stage: 'reading', solveId: job.solveId, fraction: 0, queued, backend: 'cloud', cloudStep: 'preparing' });
           const orient = loadedSettings.solvingOrientation;
           const topFace = orient ? FACE_OF[orient.top] : 'D';
@@ -143,6 +147,10 @@ export function useVideoReconstruct(): VideoReconstruct {
             console.warn('Cloud GPU client trim/downscale failed; falling back to raw video upload.', err);
           }
           const prepMs = Math.round(performance.now() - prepStartedAt);
+          cloudDebug = {
+            phase: 'request', mode: framesPack ? 'framesPack' : 'video', prepMs,
+            packedFrames, uploadBytes: (framesPack ?? video.blob).size,
+          };
           setCloudProgress('uploading', Math.max(overall, 0.25));
           lastCloudTick = 0;
           // Modal returns a single response. The bar estimates progress while the request is open.
@@ -189,6 +197,13 @@ export function useVideoReconstruct(): VideoReconstruct {
           cloudCost = cloudRes.cost;
           cloudFitted = cloudRes.fittedFrames;
           cloudTotal = cloudRes.totalFrames;
+          cloudDebug = {
+            ...cloudDebug, phase: 'response', solved: cloudRes.solved,
+            fittedFrames: cloudFitted, totalFrames: cloudTotal, decodedMoves: cloudRes.decodedMoves,
+            score: cloudRes.score, timings: cloudRes.timings, cost: cloudCost,
+            log: Array.isArray(cloudRes.log) ? cloudRes.log.slice(-80)
+              .filter((line) => typeof line === 'string').map((line) => diagnosticText(line, cloudToken)) : undefined,
+          };
           if (cloudRes.cost || cloudRes.timings) {
             console.info('Cloud GPU reconstruction:', {
               mode: framesPack ? 'framesPack' : 'video',
@@ -224,13 +239,18 @@ export function useVideoReconstruct(): VideoReconstruct {
             return [{ move: parsed, startMs: Math.max(0, Math.min(end, relStart >= 0 ? relStart : end - TURN_MS)), endMs: end, confidence: 0.9 }];
           });
           const rawPenalty = normaliseCloudPenalty(cloudRes.report.penalty);
+          const journal = finishVisionJournal({
+            stage: 'done', solveId: job.solveId, backend, solved: true, moves: moves.length,
+            durationMs: Math.round(performance.now() - startedAt), readMs, decodeMs, cloud: cloudDebug,
+          });
           const finishPenalty = await db.transaction('rw', db.solves, async () => {
             const row = await db.solves.get(job.solveId);
             if (!row) return null;
             const patch = finishPenaltyPatch(row, rawPenalty);
-            await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, videoReconstructionError: undefined, ...patch });
+            await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, videoReconstructionError: undefined, videoReconstructionJournal: journal, ...patch });
             return patch.videoPenalty?.applied ?? null;
           });
+          writeVisionJournal(journal);
           if (alive.current) {
             setCloudProgress('finishing', 1);
             await new Promise((resolve) => setTimeout(resolve, 180));
@@ -332,22 +352,31 @@ export function useVideoReconstruct(): VideoReconstruct {
           const end = Math.max(0, Math.round(m.tMs - startMs));
           return { move: m.move, startMs: Math.max(0, end - TURN_MS), endMs: end, confidence };
         });
+        const journal = finishVisionJournal({
+          stage: 'done', solveId: job.solveId, solved: reply.solved, moves: moves.length,
+          durationMs: Math.round(performance.now() - startedAt), readMs, decodeMs,
+          backend, webgpuError: backendError, diagnostics,
+        });
         const finishPenalty = await db.transaction('rw', db.solves, async () => {
           const row = await db.solves.get(job.solveId);
           if (!row) return null;
           const patch = finishPenaltyPatch(row, reply.finish);
-          await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, videoReconstructionError: undefined, cameraPoses: reply.cameraPoses, cameraTrack: cameraBoxTrack(observations), ...patch });
+          await db.solves.update(job.solveId, { reconstruction: { source: 'video', moves }, videoReconstructionError: undefined, videoReconstructionJournal: journal, cameraPoses: reply.cameraPoses, cameraTrack: cameraBoxTrack(observations), ...patch });
           return patch.videoPenalty?.applied ?? null;
         });
         const durationMs = Math.round(performance.now() - startedAt);
-        writeVisionJournal({ stage: 'done', solveId: job.solveId, moves: moves.length, durationMs, readMs, decodeMs, ...(backend ? { backend } : {}), ...(backendError ? { webgpuError: backendError } : {}), diagnostics });
+        writeVisionJournal(journal);
         setStatus({ stage: 'done', solveId: job.solveId, moves: moves.length, solved: reply.solved, finishPenalty, durationMs, ...(readMs !== undefined ? { readMs } : {}), ...(decodeMs !== undefined ? { decodeMs } : {}), ...(backend ? { backend } : {}), ...(backendError ? { backendError } : {}) });
       } catch (err) {
         console.error('reconstruct', job.solveId, err);
-        const reason = err instanceof Error ? err.message : String(err);
-        await db.solves.update(job.solveId, { videoReconstructionError: reason }).catch(() => {});
+        const reason = diagnosticText(err instanceof Error ? err.message : String(err), cloudToken);
         const durationMs = Math.round(performance.now() - startedAt);
-        writeVisionJournal({ stage: 'failed', solveId: job.solveId, reason, durationMs, ...(readMs !== undefined ? { readMs } : {}), ...(decodeMs !== undefined ? { decodeMs } : {}), ...(backend ? { backend } : {}), ...(backendError ? { webgpuError: backendError } : {}), ...(diagnostics ? { diagnostics } : {}) });
+        const journal = finishVisionJournal({
+          stage: 'failed', solveId: job.solveId, reason,
+          durationMs, readMs, decodeMs, backend, webgpuError: backendError, diagnostics, cloud: cloudDebug,
+        });
+        await db.solves.update(job.solveId, { videoReconstructionError: reason, videoReconstructionJournal: journal }).catch(() => {});
+        writeVisionJournal(journal);
         setStatus({
           stage: 'failed',
           solveId: job.solveId,
@@ -386,9 +415,12 @@ export function useVideoReconstruct(): VideoReconstruct {
     void pump();
   }, [persist, pump]);
 
-  const report = useCallback((solveId: string, reason: string) => {
+  const report = useCallback(async (solveId: string, reason: string) => {
     console.warn('reconstruct skipped', solveId, reason);
+    const journal = finishVisionJournal({ stage: 'failed', solveId, reason: diagnosticText(reason) });
+    writeVisionJournal(journal);
     setStatus({ stage: 'failed', solveId, reason });
+    await db.solves.update(solveId, { videoReconstructionJournal: journal }).catch(() => {});
   }, []);
 
   return { status, queued, enqueue, report };

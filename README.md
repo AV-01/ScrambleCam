@@ -41,7 +41,7 @@ cmake --build out/cloud --parallel
 ctest --test-dir out/cloud --output-on-failure
 ```
 
-See the [Modal service guide](cloud/README.md) for deployment and API details. Include the scramble, expected moves, and a clip you have permission to share when reporting a reconstruction issue.
+See the [Modal service guide](cloud/README.md) for deployment and API details. Include the solve's debug report when [reporting unexpected reconstruction results](CONTRIBUTING.md#report-reconstruction-problems).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and how to report a reconstruction problem.
 

@@ -38,7 +38,9 @@ The TypeScript suite has known failures in the settings, routes, sharing, and vi
 
 ## Report reconstruction problems
 
-Open an issue with the scramble, expected moves if known, the displayed result or error, device and browser, and what was visible at the beginning and end of the solve. A short video with permission to share and its ground-truth moves can help reproduce the problem. Public issues and attachments are visible to everyone, so share footage only if you are comfortable making it public.
+If a reconstruction fails or looks wrong, open the solve and go to **Analysis → Debug report**. Use **Copy report** to paste it into a GitHub issue or **Download JSON** to attach it. Include the report even if ScrambleCam marks the solve as successful. The report includes diagnostics and recording metadata without the footage itself.
+
+Describe what you expected, what ScrambleCam showed, and the first replay timestamp where they differ. If the replay starts on the wrong color, include which center colors actually faced up and toward the camera at pickup and which colors the replay showed. Include your device and browser and the expected moves if you know them. A short clip can help reproduce the problem. GitHub issues and attachments are public, so share footage only if you are comfortable making it public.
 
 ## Send a change
 

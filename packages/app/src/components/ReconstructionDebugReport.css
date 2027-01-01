@@ -1,0 +1,35 @@
+.reconstruction-debug-report {
+  font-size: 0.875rem;
+}
+
+.reconstruction-debug-report summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.reconstruction-debug-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.reconstruction-debug-actions button,
+.reconstruction-debug-report pre {
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.625rem;
+}
+
+.reconstruction-debug-actions button {
+  cursor: pointer;
+}
+
+.reconstruction-debug-report pre {
+  max-height: 16rem;
+  overflow: auto;
+  font: 0.75rem/1.5 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

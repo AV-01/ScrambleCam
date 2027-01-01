@@ -1,5 +1,6 @@
 import type { FrameObservation } from '@cube/contracts';
 import { APP_VERSION } from '../version.js';
+import type { CloudCostEstimate, CloudTimings } from './cloud-client.js';
 
 export type ReconstructionStage = 'start' | 'model' | 'backend' | 'reading' | 'decoding' | 'done' | 'failed';
 
@@ -63,19 +64,47 @@ export interface ReconstructionJournalEntry {
   backend?: 'webgpu' | 'wasm' | 'cloud';
   webgpuError?: string;
   moves?: number;
+  solved?: boolean;
   reason?: string;
   durationMs?: number;
   readMs?: number;
   decodeMs?: number;
   diagnostics?: ReconstructionDiagnostics;
+  cloud?: {
+    phase: 'preparing' | 'request' | 'response';
+    mode?: 'framesPack' | 'video';
+    prepMs?: number;
+    packedFrames?: number;
+    uploadBytes?: number;
+    fittedFrames?: number;
+    totalFrames?: number;
+    decodedMoves?: number;
+    score?: number;
+    solved?: boolean;
+    log?: string[];
+    timings?: CloudTimings;
+    cost?: CloudCostEstimate;
+  };
 }
+
+type JournalFields = Omit<ReconstructionJournalEntry, 'at' | 'version'>;
+export type FinishedReconstructionJournal = ReconstructionJournalEntry & { stage: 'done' | 'failed' };
 
 const KEY = 'cptimer:vision:last-run';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-export function writeVisionJournal(entry: Omit<ReconstructionJournalEntry, 'at' | 'version'>): void {
+export function finishVisionJournal(entry: JournalFields & { stage: 'done' | 'failed' }): FinishedReconstructionJournal {
+  return { at: Date.now(), version: APP_VERSION, ...entry };
+}
+
+export function diagnosticText(value: string, token?: string): string {
+  const text = token ? value.replaceAll(token, '[redacted]') : value;
+  return text.replace(/\bBearer\s+\S+|https?:\/\/[^\s<>]+/gi, '[redacted]').slice(0, 2000);
+}
+
+export function writeVisionJournal(entry: JournalFields | ReconstructionJournalEntry): void {
   try {
-    const record: ReconstructionJournalEntry = { ...entry, at: Date.now(), version: APP_VERSION };
+    const record: ReconstructionJournalEntry = { at: Date.now(), version: APP_VERSION, ...entry };
     localStorage.setItem(KEY, JSON.stringify(record));
   } catch { /* Safari private mode or quota: diagnostics are best-effort. */ }
 }
@@ -172,10 +201,14 @@ export function lastVisionJournal(): ReconstructionJournalEntry | null {
 export function downloadVisionJournal(): boolean {
   const entry = lastVisionJournal();
   if (!entry) return false;
-  const blob = new Blob([JSON.stringify(entry, null, 2)], { type: 'application/json' });
+  downloadReconstructionReport(entry.solveId, JSON.stringify(entry, null, 2));
+  return true;
+}
+
+export function downloadReconstructionReport(solveId: string, text: string): void {
+  const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement('a'), { href: url, download: `cptimer-reconstruction-${entry.solveId.slice(0, 8)}.json` });
+  const a = Object.assign(document.createElement('a'), { href: url, download: `scramblecam-reconstruction-${solveId.slice(0, 8)}.json` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
 }
