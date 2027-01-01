@@ -4,7 +4,7 @@ Cost architecture:
   - `api` (CPU-only, 0.5 core, 1 GiB RAM): handles HTTP upload, OpenCV decode,
     C++17 observation fitting/decoding (`cptimer_cloud`), and C++17 CFOP review (`cfop`).
     NEVER holds a GPU open during slow mobile uploads or C++ search.
-  - `GpuVision` (NVIDIA T4, 0.5 core, 2 GiB RAM, scaledown_window=15): runs ONLY
+  - `GpuVision` (NVIDIA T4, 0.5 core, 2 GiB RAM, scaledown_window=60): runs ONLY
     `cube-bbox-640.fp16.onnx` and `cube-pose-256.fp16.onnx` on CUDA for ~1-4 s/solve,
     then scales down to $0 idle.
 
@@ -55,7 +55,8 @@ CPU_CORES = 0.5
 CPU_RAM_GIB = 1.0
 GPU_CORES = 0.5
 GPU_RAM_GIB = 2.0
-TAIL_WINDOW_S = 5
+CPU_TAIL_WINDOW_S = 5
+GPU_TAIL_WINDOW_S = 60
 MAX_PACK_FRAMES = 1800
 
 RATE_CPU_CONTAINER_S = CPU_CORES * RATE_CPU_CORE_S + CPU_RAM_GIB * RATE_RAM_GIB_S
@@ -212,15 +213,15 @@ def _estimate_cost(cpu_total_s: float, gpu_active_s: float) -> dict:
     active_cpu_usd = cpu_total_s * RATE_CPU_CONTAINER_S
     active_gpu_usd = gpu_active_s * RATE_GPU_CONTAINER_S
     active_total_usd = active_cpu_usd + active_gpu_usd
-    # Upper-bound if this solve triggers a cold container with no follow-up solves.
-    tail_rate = RATE_CPU_CONTAINER_S + (RATE_GPU_CONTAINER_S if gpu_active_s > 0 else 0.0)
-    tail_usd = TAIL_WINDOW_S * tail_rate
+    # Attribute a full idle tail for each worker used, as if no follow-up solves reuse it.
+    gpu_tail_s = GPU_TAIL_WINDOW_S if gpu_active_s > 0 else 0
+    tail_usd = CPU_TAIL_WINDOW_S * RATE_CPU_CONTAINER_S + gpu_tail_s * RATE_GPU_CONTAINER_S
     return {
         "activeCpuUsd": round(active_cpu_usd, 6),
         "activeGpuUsd": round(active_gpu_usd, 6),
         "activeTotalUsd": round(active_total_usd, 6),
         "withScaledownTailUsd": round(active_total_usd + tail_usd, 6),
-        "tailWindowS": TAIL_WINDOW_S,
+        "tailWindowS": max(CPU_TAIL_WINDOW_S, gpu_tail_s),
         "cpuSeconds": round(cpu_total_s, 3),
         "gpuSeconds": round(gpu_active_s, 3),
         "note": "Estimated from Modal Starter list rates (T4 $0.000150/s, CPU $0.0000131/core-s, RAM $0.00000222/GiB-s).",
@@ -611,7 +612,7 @@ if modal is not None:
         gpu=os.environ.get("CPTIMER_MODAL_GPU", "T4"),
         cpu=GPU_CORES,
         memory=int(GPU_RAM_GIB * 1024),
-        scaledown_window=TAIL_WINDOW_S,
+        scaledown_window=GPU_TAIL_WINDOW_S,
         timeout=90,
     )
     class GpuVision:
@@ -651,7 +652,7 @@ if modal is not None:
         image=cpu_image,
         cpu=CPU_CORES,
         memory=int(CPU_RAM_GIB * 1024),
-        scaledown_window=TAIL_WINDOW_S,
+        scaledown_window=CPU_TAIL_WINDOW_S,
         timeout=180,
     )
     @modal.asgi_app()
