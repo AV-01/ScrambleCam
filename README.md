@@ -4,7 +4,9 @@ ScrambleCam is a 3×3 speedcubing timer with webcam recording, move reconstructi
 
 ## Demo
 
-[Watch the 30-second walkthrough](docs/scramblecam-demo.mp4) to see a recorded solve, replay speed controls, a Coach tip that jumps to the relevant moment, and the reconstructed moves. [Try ScrambleCam](https://scramble.cam).
+https://github.com/user-attachments/assets/561ee543-7699-4650-9e3a-3da259cb29f0
+
+The 30-second walkthrough shows a recorded solve, replay speed controls, a Coach tip that jumps to the relevant moment, and the reconstructed moves. [Try ScrambleCam](https://scramble.cam).
 
 ## Run the web app
 
