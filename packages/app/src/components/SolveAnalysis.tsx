@@ -112,7 +112,7 @@ export function SolveAnalysis({ solve, averages, appearance, video, cloudVision 
   }
   const focus = focusAt(focusSegs, timeMs);
   const rotation = replayView(follow, measured, manual ?? startView, focus ? viewPose(focus) : undefined, (solve.cuberPov || solve.povTransform) ? clamp(timeMs / 400, 0, 1) : 1);
-  const poseStatus = follow === 'off' ? 'Fixed view' : !solve.cuberPov && !solve.povTransform && video ? 'Starting POV not set'
+  const poseStatus = follow === 'off' ? 'Fixed view' : !solve.cuberPov && !solve.povTransform && video ? ''
     : !track.length ? 'No tilt track' : physical ? '' : 'Pose unavailable here';
   const [picked, setPicked] = useState<number | null>(null);
   const timeRef = useRef(0);
