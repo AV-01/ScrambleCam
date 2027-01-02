@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { segment } from '../src/index.js';
+import { SOLVED_FACELETS, type SolveRecord } from '@cube/contracts';
+import { applyMoves, isSolved, parseAlg, segment } from '../src/index.js';
 import { buildFixture, type FixtureSolve } from './fixture-record.js';
 import cfop from './fixtures/cfop-solves.json' with { type: 'json' };
 
@@ -74,5 +75,39 @@ describe('segment edge cases', () => {
   it('returns nothing for a solve with no moves on a scrambled cube', () => {
     const { record } = buildFixture(basic);
     expect(segment({ ...record, moves: [] }, 'CFOP')).toEqual([]);
+  });
+
+  it('prefers the cross colour whose F2L finishes first over an earlier incidental cross', () => {
+    const scramble = "F2 D F' L2 U2 F2 L' D2 B' L2 U B2 D2 F2 U' B2 U' F2 L2 D2";
+    const solution =
+      "z' y2 y U y' L R2 L2 y L' D' y' D L' D' F y U' L' y' L2 U' L2 U L' F' L' F L' D' L2 D L' D' L' D L2 x' L' U L U' L2 U L' U' z U2 F R' F R2 U' R' U' R U R' F2 U R2 F R U R U' R' F' R U2 R' U2 R U";
+    const startState = applyMoves(SOLVED_FACELETS, parseAlg(scramble));
+    const moves = parseAlg(solution);
+    const endState = applyMoves(startState, moves);
+    const record: SolveRecord = {
+      id: 'issue-3',
+      source: 'video',
+      scramble,
+      startState,
+      moves: moves.map((move, i) => ({ move, startMs: i * 100, endMs: (i + 1) * 100, confidence: 1 })),
+      events: { timerStartMs: 0 },
+      endState,
+      solved: isSolved(endState),
+    };
+
+    expect(segment(record, 'CFOP').map(({ step, moveCount, caseName }) => ({ step, moveCount, caseName }))).toEqual([
+      { step: 'cross', moveCount: 12, caseName: 'U' },
+      { step: 'f2l-1', moveCount: 0, caseName: 'BR' },
+      { step: 'f2l-2', moveCount: 8, caseName: 'FR' },
+      { step: 'f2l-3', moveCount: 8, caseName: 'FL' },
+      { step: 'f2l-4', moveCount: 9, caseName: 'FR' },
+      { step: 'oll', moveCount: 12, caseName: 'OLL 30' },
+      { step: 'pll', moveCount: 14, caseName: 'Rb-perm' },
+      { step: 'auf', moveCount: 1, caseName: 'U' },
+    ]);
+
+    // When no colour completes F2L yet, selection falls back to earliest cross.
+    const partial: SolveRecord = { ...record, moves: record.moves.slice(0, 20) };
+    expect(segment(partial, 'CFOP')[0]).toMatchObject({ step: 'cross', moveCount: 9, caseName: 'L' });
   });
 });

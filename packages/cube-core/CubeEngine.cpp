@@ -949,7 +949,8 @@ std::vector<StepSplit> segmentCFOP(const FaceletArray& startState, const std::ve
     }
     int rc = cross < 0 ? std::numeric_limits<int>::max() : cross;
     int rf = f2l < 0 ? std::numeric_limits<int>::max() : f2l;
-    if (bestTurned.empty() || rc < bestCross || (rc == bestCross && rf < bestF2l)) {
+    // Prefer the colour whose F2L completes first; ties go to earliest cross, then D.
+    if (bestTurned.empty() || rf < bestF2l || (rf == bestF2l && rc < bestCross)) {
       bestCross = rc;
       bestF2l = rf;
       bestCand = c;
