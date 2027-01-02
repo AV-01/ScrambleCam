@@ -138,7 +138,7 @@ interface Analysis {
 
 function analyseCfop(states: CubieState[]): Analysis {
   const n = states.length;
-  // Cross: the colour whose cross completes first; ties go to the one whose F2L completes first, then D.
+  // Cross: the colour whose F2L completes first; ties go to the one whose cross completes first, then D.
   const candidates = (['D', ...FACES.filter((f) => f !== 'D')] as Face[]).map((c) => {
     const turned = states.map((s) => turnDown(s, c));
     const views = turned.map(recolour);
@@ -148,7 +148,7 @@ function analyseCfop(states: CubieState[]): Analysis {
   });
   const rank = (x: number) => (x < 0 ? Infinity : x);
   const best = candidates.reduce((a, b) =>
-    rank(b.cross) < rank(a.cross) || (rank(b.cross) === rank(a.cross) && rank(b.f2l) < rank(a.f2l)) ? b : a,
+    rank(b.f2l) < rank(a.f2l) || (rank(b.f2l) === rank(a.f2l) && rank(b.cross) < rank(a.cross)) ? b : a,
   );
   const { views } = best;
   const ms: Milestone[] = [];
